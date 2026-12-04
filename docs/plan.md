@@ -32,6 +32,7 @@
 | 2026-11-25 | En la estación Revit, la carpeta de código del agente del segundo recorrido es un clon del repo de la cadena, sin sincronización intermedia | Evita que el repo y la carpeta de trabajo se separen, como pasa con la primera casa |
 | 2026-11-25 | Repartir por zonas los horneados de una entrega entre las dos estaciones queda como idea validada, sin ponerla en marcha todavía | Las dos estaciones ya hornean con resultado equivalente (P6). Faltaría llevar la escena y las texturas completas a la estación Revit, que con 32 GB solo hornea con Revit y 3ds Max cerrados |
 | 2026-11-25 | El trabajo queda en pausa hasta nueva indicación. La RAM de la estación Revit se decide después | Los arquitectos tienen que terminar su parte de los dos recorridos antes de seguir |
+| 2026-12-04 | Orca se actualiza a una versión fija, la misma en las tres máquinas, con el instalador oficial comprobado por huella y firma. En las estaciones lo hace un script del repo, primero en una sola como prueba y con los agentes quietos | Elegir la versión evita mezclar versiones. El script no depende del actualizador de la versión vieja, que en Windows podía dejar Orca en una carpeta temporal (corregido en la 1.4.288) |
 
 ## Fases
 
