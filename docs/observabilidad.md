@@ -250,4 +250,4 @@ Arriba de la ficha hay dos paneles en vivo que se actualizan solos cuando se mue
 
 | Paso | Qué |
 |---|---|
-| Eventos de agentes | Los agentes marcan en Grafana el inicio y fin de cada bake o entrega |
+| Eventos de agentes | A cargo del agente coordinador desde el 9-dic. Nivel 1: bitácora por casa y bloque de resultado al cerrar cada bloque. Nivel 2: estado por casa en Grafana con un archivo de métricas que publica el exportador de la estación (hoy no tiene activo ese colector; activarlo pide permiso de administrador). Nivel 3: alertas a Discord |
