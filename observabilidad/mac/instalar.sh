@@ -75,8 +75,8 @@ respaldar "$ETC/prometheus.args"
   if [ -n "$EVENTOS_ESTACION_REVIT" ] && [ -n "$EVENTOS_REPO_REVIT" ]; then
     echo ""
     echo "  - job_name: agentes"
-    echo "    scrape_interval: 60s"
-    echo "    scrape_timeout: 10s"
+    echo "    scrape_interval: 2s   # casi en vivo: el exportador sirve lo que ya leyó"
+    echo "    scrape_timeout: 2s"
     echo "    static_configs:"
     echo "      - targets: [\"127.0.0.1:9188\"]"
   fi

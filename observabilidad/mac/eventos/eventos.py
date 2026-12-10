@@ -62,7 +62,11 @@ def ultimo_resultado(estacion, handle):
                      "--terminal", handle, "--json", "--limit", "3000"])
     if not salida:
         return None
-    cola = json.loads(salida).get("result", {}).get("terminal", {}).get("tail", [])
+    return resultado_en(json.loads(salida).get("result", {}).get("terminal", {}).get("tail", []))
+
+
+def resultado_en(cola):
+    """Último bloque RESULTADO dentro de las líneas de una terminal, o None."""
     lineas = [re.sub(r"^[\s│┃|>⎿]+", "", l).rstrip() for l in cola]
     inicio = None
     for i, linea in enumerate(lineas):

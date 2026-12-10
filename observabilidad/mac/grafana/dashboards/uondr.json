@@ -7,7 +7,7 @@
     "estaciones"
   ],
   "timezone": "browser",
-  "refresh": "30s",
+  "refresh": "5s",
   "time": {
     "from": "now-6h",
     "to": "now"
@@ -2513,7 +2513,7 @@
       "type": "stat",
       "id": 36,
       "title": "Esperan",
-      "description": "Esperan al arquitecto: chats cuyo último resultado dice bloqueado o necesita decisión",
+      "description": "Esperan al arquitecto: chats con una pregunta en pantalla o cuyo último resultado dice bloqueado o necesita decisión",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus-uondr"
@@ -2530,7 +2530,7 @@
             "type": "prometheus",
             "uid": "prometheus-uondr"
           },
-          "expr": "count(uondr_agente_estado{estado=~\"bloqueado|necesita-decisión\"}) or vector(0)",
+          "expr": "count(uondr_agente_estado{estado=~\"bloqueado|necesita-decisión\"} or on (chat) (uondr_agente_pregunta == 1)) or vector(0)",
           "legendFormat": "",
           "refId": "A",
           "range": false,
@@ -2653,7 +2653,7 @@
       "type": "stat",
       "id": 38,
       "title": "Lectura",
-      "description": "El exportador de la Mac pudo leer Orca y GitHub en su última vuelta",
+      "description": "El exportador de la Mac leyó Orca en los últimos 30 s y GitHub en su última vuelta",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus-uondr"
@@ -2741,7 +2741,7 @@
         "type": "prometheus",
         "uid": "prometheus-uondr"
       },
-      "description": "Un renglón por chat abierto. Estado del último bloque RESULTADO que escribió el agente (skill casa-revit). Se lee cada minuto por Orca, solo lectura",
+      "description": "Un renglón por chat abierto. Ahora: trabajando, esperando o con una pregunta en pantalla (se lee cada 2 s). Último resultado: el último bloque RESULTADO que escribió el agente (skill casa-revit), releído en cuanto termina su turno. Solo lectura por Orca",
       "gridPos": {
         "h": 8,
         "w": 24,
@@ -2766,7 +2766,7 @@
             "type": "prometheus",
             "uid": "prometheus-uondr"
           },
-          "expr": "sum by (chat) (uondr_agente_trabajando)",
+          "expr": "sum by (chat) (uondr_agente_trabajando + 2 * uondr_agente_pregunta)",
           "legendFormat": "",
           "refId": "B",
           "range": false,
@@ -2778,7 +2778,7 @@
             "type": "prometheus",
             "uid": "prometheus-uondr"
           },
-          "expr": "max by (chat) (time() - uondr_agente_resultado_hora)",
+          "expr": "clamp_min(max by (chat) (time() - uondr_agente_resultado_hora), 0)",
           "legendFormat": "",
           "refId": "C",
           "range": false,
@@ -2862,10 +2862,21 @@
                         "text": "Esperando",
                         "color": "text",
                         "index": 1
+                      },
+                      "2": {
+                        "text": "Pregunta",
+                        "color": "#fab219",
+                        "index": 2
                       }
                     }
                   }
                 ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
               },
               {
                 "id": "custom.width",
@@ -2969,7 +2980,7 @@
         "type": "prometheus",
         "uid": "prometheus-uondr"
       },
-      "description": "casas/<clave>/BITACORA.md en el repo de modelado. Hace: tiempo desde su último commit. Se lee cada 5 minutos desde GitHub",
+      "description": "casas/<clave>/BITACORA.md en el repo de modelado. Hace: tiempo desde su último commit. Revisa GitHub cada 20 s y relee en cuanto hay un commit nuevo",
       "gridPos": {
         "h": 7,
         "w": 24,

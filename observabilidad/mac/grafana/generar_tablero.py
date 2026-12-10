@@ -59,12 +59,13 @@ Q = {
     # 09 · AGENTES: los publica observabilidad/mac/eventos/exportador.py en la Mac
     "agentes": 'count(uondr_agente_info) or vector(0)',
     "agentes_trabajando": 'sum(uondr_agente_trabajando) or vector(0)',
-    "agentes_esperan": 'count(uondr_agente_estado{estado=~"bloqueado|necesita-decisión"}) or vector(0)',
+    "agentes_esperan": 'count(uondr_agente_estado{estado=~"bloqueado|necesita-decisión"} '
+                       'or on (chat) (uondr_agente_pregunta == 1)) or vector(0)',
     "agentes_fallas": 'count(uondr_agente_estado{estado="falló"}) or vector(0)',
     "eventos_ok": 'uondr_eventos_lectura_ok',
     "agentes_estado": 'uondr_agente_estado',
-    "agentes_ahora": 'sum by (chat) (uondr_agente_trabajando)',
-    "agentes_hace": 'max by (chat) (time() - uondr_agente_resultado_hora)',
+    "agentes_ahora": 'sum by (chat) (uondr_agente_trabajando + 2 * uondr_agente_pregunta)',
+    "agentes_hace": 'clamp_min(max by (chat) (time() - uondr_agente_resultado_hora), 0)',
     "bitacora_hace": 'max by (casa) (time() - uondr_casa_bitacora_hora)',
     "bitacora_falla": 'max by (casa) (uondr_casa_falla_reciente)',
     "red_tx": 'sum by (estacion) (rate(windows_net_bytes_sent_total{%s}[$__rate_interval]))' % EST,
@@ -263,8 +264,9 @@ def columna(nombre, *propiedades):
 def tabla_chats(x, y, w):
     return {
         "type": "table", "id": nid(), "title": "Chats de agente", "datasource": DS,
-        "description": "Un renglón por chat abierto. Estado del último bloque RESULTADO que escribió el agente "
-                       "(skill casa-revit). Se lee cada minuto por Orca, solo lectura",
+        "description": "Un renglón por chat abierto. Ahora: trabajando, esperando o con una pregunta en pantalla "
+                       "(se lee cada 2 s). Último resultado: el último bloque RESULTADO que escribió el agente "
+                       "(skill casa-revit), releído en cuanto termina su turno. Solo lectura por Orca",
         "gridPos": {"h": 8, "w": w, "x": x, "y": y},
         "targets": [dict(target(Q["agentes_estado"], "", "A", instant=True), format="table"),
                     dict(target(Q["agentes_ahora"], "", "B", instant=True), format="table"),
@@ -279,8 +281,9 @@ def tabla_chats(x, y, w):
             {"id": "sortBy", "options": {"sort": [{"field": "Chat"}]}}],
         "options": {"showHeader": True, "cellHeight": "sm"},
         "fieldConfig": {"defaults": {"noValue": "—"}, "overrides": [
-            columna("Ahora", ("mappings", texto_color({"1": ("Trabajando", "text"), "0": ("Esperando", "text")})),
-                    ("custom.width", 110)),
+            columna("Ahora", ("mappings", texto_color({"1": ("Trabajando", "text"), "0": ("Esperando", "text"),
+                                                       "2": ("Pregunta", AVISO)})),
+                    ("custom.cellOptions", {"type": "color-text"}), ("custom.width", 110)),
             columna("Último resultado", ("mappings", texto_color({
                 "completo": ("completo", BUENO), "necesita-decisión": ("necesita decisión", AVISO),
                 "bloqueado": ("bloqueado", CRITICO), "falló": ("falló", CRITICO), "sin bloque": ("sin bloque", "text")})),
@@ -294,7 +297,7 @@ def tabla_bitacoras(x, y, w):
     return {
         "type": "table", "id": nid(), "title": "Bitácoras por casa", "datasource": DS,
         "description": "casas/<clave>/BITACORA.md en el repo de modelado. Hace: tiempo desde su último commit. "
-                       "Se lee cada 5 minutos desde GitHub",
+                       "Revisa GitHub cada 20 s y relee en cuanto hay un commit nuevo",
         "gridPos": {"h": 7, "w": w, "x": x, "y": y},
         "targets": [dict(target(Q["bitacora_hace"], "", "A", instant=True), format="table"),
                     dict(target(Q["bitacora_falla"], "", "B", instant=True), format="table")],
@@ -435,13 +438,14 @@ def construir():
         indicador("Chats", Q["agentes"], 0, y, 4, descripcion="Chats de agente abiertos en la estación"),
         indicador("Trabajando", Q["agentes_trabajando"], 4, y, 5, descripcion="Chats que están trabajando ahora"),
         indicador("Esperan", Q["agentes_esperan"], 9, y, 5, umbral=umbrales((AVISO, 1)),
-                  descripcion="Esperan al arquitecto: chats cuyo último resultado dice bloqueado o necesita decisión"),
+                  descripcion="Esperan al arquitecto: chats con una pregunta en pantalla o cuyo último resultado "
+                              "dice bloqueado o necesita decisión"),
         indicador("Fallaron", Q["agentes_fallas"], 14, y, 5, umbral=umbrales((CRITICO, 1)),
                   descripcion="Chats cuyo último resultado dice falló"),
         indicador("Lectura", Q["eventos_ok"], 19, y, 5, umbral=umbrales((BUENO, 1)),
                   mapeos=[{"type": "value", "options": {"1": {"text": "Al día", "color": BUENO},
                                                         "0": {"text": "Falló", "color": CRITICO}}}],
-                  descripcion="El exportador de la Mac pudo leer Orca y GitHub en su última vuelta"),
+                  descripcion="El exportador de la Mac leyó Orca en los últimos 30 s y GitHub en su última vuelta"),
     ]
     y += 4
     panels.append(tabla_chats(0, y, 24)); y += 8
@@ -453,7 +457,7 @@ def construir():
         "description": "Recursos de las estaciones Revit y 3ds Max. Generado por generar_tablero.py",
         "tags": ["uondr", "estaciones"],
         "timezone": "browser",
-        "refresh": "30s",
+        "refresh": "5s",
         "time": {"from": "now-6h", "to": "now"},
         "schemaVersion": 41,
         "version": 1,

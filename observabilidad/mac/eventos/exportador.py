@@ -1,15 +1,30 @@
 #!/usr/bin/env python3
 """Eventos de agentes, nivel 2: exportador para Prometheus en la Mac. Solo lectura.
 
-Cada minuto lee los chats de agente de la estación Revit por Orca (si están
-trabajando y su último bloque RESULTADO). Cada 5 minutos lee las bitácoras por
-casa desde GitHub. Publica todo en http://127.0.0.1:9188/metrics, solo dentro
-de la Mac. La estación no manda nada: la Mac pasa a leer.
+Casi en vivo:
+  - Cada 2 s pide a Orca la lista de terminales de la estación Revit. Una sola
+    llamada trae todos los chats con el final de su pantalla: si dice
+    "esc to interrupt" el chat está trabajando; si muestra una pregunta o un
+    permiso, está esperando a una persona.
+  - La pantalla completa del chat (Orca solo entrega lo visible, unas 30
+    líneas) se lee en paralelo en cuanto el chat termina su turno, cada 20 s
+    mientras trabaja y como mucho cada 15 s si cambió estando quieto. Como
+    respaldo, cada 5 minutos.
+  - El último bloque RESULTADO que vio se queda aunque salga de la pantalla, y
+    se guarda en ~/Library/Application Support/uondr-eventos/bloques.json para
+    no perderlo si el servicio se reinicia.
+  - Cada 20 s revisa el último commit de casas/ en GitHub y solo vuelve a leer
+    las bitácoras cuando cambió.
+
+Publica todo en http://127.0.0.1:9188/metrics, solo dentro de la Mac. La
+estación no manda nada: la Mac pasa a leer.
 
 Lo arranca launchd (observabilidad/mac/instalar.sh instala el servicio).
 Los nombres reales viven en observabilidad/mac/.env y solo llegan a Prometheus
 de esta Mac, nunca al repo.
 """
+import json
+import re
 import sys
 import threading
 import time
@@ -22,13 +37,45 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import eventos  # noqa: E402
 
 PUERTO = 9188
-CADA_CHATS = 60
-CADA_BITACORAS = 300
+CADA_LISTA = 2          # s: estado de todos los chats en una llamada
+CADA_COMMIT = 20        # s: último commit de casas/ en GitHub
+RESPALDO_BLOQUE = 300   # s: relee la pantalla aunque nada haya cambiado
+RELECTURA_TRABAJANDO = 20  # s entre lecturas de pantalla de un chat que trabaja
+ESPERA_RELECTURA = 15   # s entre lecturas de un chat quieto cuya pantalla cambió (alguien escribe)
+GUARDADOS = Path.home() / "Library" / "Application Support" / "uondr-eventos" / "bloques.json"
+GRACIA = 30             # s sin poder leer Orca antes de marcar la lectura como caída
+LECTURAS_A_LA_VEZ = 3
 ESTACION = "Estación Revit"   # rol; el tablero instalado lo cambia por el nombre del .env
 ESTADOS = ("completo", "bloqueado", "necesita-decisión", "falló", "sin bloque")
+TRABAJA = "esc to interrupt"
+PREGUNTA = re.compile(r"Enter to select|Esc to cancel|Do you want to proceed", re.I)
 
-_texto = "# sin lectura todavía\n"
 _candado = threading.Lock()
+_turnos = threading.Semaphore(LECTURAS_A_LA_VEZ)
+_chats = {}          # handle -> estado del chat
+_bitacoras = []      # filas de eventos.bitacoras()
+_estado = {"lista_ok": 0.0, "lista_seg": 0.0, "bitacoras_ok": True, "sha": None}
+_texto = "# sin lectura todavía\n"
+
+
+def cargar_guardados():
+    try:
+        return json.loads(GUARDADOS.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def guardar_bloques():
+    """Se llama con _candado tomado. Solo los chats abiertos."""
+    datos = {h: c["resultado"] for h, c in _chats.items() if c["resultado"]}
+    try:
+        GUARDADOS.parent.mkdir(parents=True, exist_ok=True)
+        GUARDADOS.write_text(json.dumps(datos, ensure_ascii=False), encoding="utf-8")
+    except OSError as ex:
+        registrar(f"no se pudo guardar {GUARDADOS.name}: {ex}")
+
+
+_guardados = cargar_guardados()
 
 
 def esc(valor):
@@ -37,12 +84,6 @@ def esc(valor):
 
 def etiquetas(**kw):
     return "{" + ",".join(f'{k}="{esc(v)}"' for k, v in kw.items()) + "}"
-
-
-def trabajando(estacion, handle):
-    salida = eventos.correr(["orca", "terminal", "read", "--environment", estacion,
-                             "--terminal", handle, "--screen"], timeout=30)
-    return 1 if salida and "esc to interrupt" in salida else 0
 
 
 def segundos(texto, zona):
@@ -54,71 +95,155 @@ def segundos(texto, zona):
         return None
 
 
-def fallas_seguidas(texto_registro):
+def falla_reciente(texto_registro):
     # La bitácora pone lo más reciente arriba; el lector solo trae la primera fila.
     return 1 if texto_registro and "falló" in texto_registro else 0
 
 
-def leer(estacion, repo, zona, bitacoras_previas):
+def registrar(texto):
+    print(f"{datetime.now():%Y-%m-%d %H:%M:%S} {texto}", flush=True)
+
+
+# ---------- lectura del bloque RESULTADO de un chat (larga, en su propio hilo) ----------
+
+def leer_bloque(estacion, handle, salida_vista):
+    with _turnos:
+        crudo = eventos.correr(["orca", "terminal", "read", "--environment", estacion,
+                                "--terminal", handle, "--json", "--limit", "3000"], timeout=60)
+    with _candado:
+        chat = _chats.get(handle)
+        if chat is None:
+            return
+        chat["leyendo"] = False
+        if crudo is None:
+            return  # se reintenta en la siguiente vuelta; se queda el bloque anterior
+        try:
+            cola = json.loads(crudo).get("result", {}).get("terminal", {}).get("tail", [])
+        except ValueError:
+            return
+        chat["salida_leida"] = salida_vista
+        chat["leido_en"] = time.time()
+        nuevo = eventos.resultado_en(cola)
+        if nuevo and nuevo != chat["resultado"]:
+            chat["resultado"] = nuevo   # si el bloque ya salió de la pantalla, se queda el anterior
+            guardar_bloques()
+
+
+# ---------- vuelta rápida: una llamada a Orca para todos los chats ----------
+
+def vuelta_chats(estacion):
     inicio = time.time()
-    lineas = []
-    chats = eventos.agentes(estacion)
-    ok = chats is not None
-    for t in chats or []:
-        r = eventos.ultimo_resultado(estacion, t["handle"]) or {}
-        casa = r.get("casa") or ""
-        base = dict(estacion=ESTACION, chat=t.get("title") or t["handle"], casa=casa)
-        estado = r.get("estado", "sin bloque").split()[0] if r.get("estado") else "sin bloque"
-        if estado not in ESTADOS:
-            estado = "sin bloque"
-        lineas.append(f"uondr_agente_info{etiquetas(**base)} 1")
-        lineas.append(f"uondr_agente_trabajando{etiquetas(**base)} {trabajando(estacion, t['handle'])}")
-        lineas.append(f"uondr_agente_estado{etiquetas(**base, estado=estado)} 1")
-        hora = segundos(r.get("hora"), zona)
-        if hora:
-            lineas.append(f"uondr_agente_resultado_hora{etiquetas(**base)} {hora:.0f}")
+    lista = eventos.agentes(estacion)
+    if lista is None:
+        return
+    ahora = time.time()
+    lanzar = []
+    with _candado:
+        _estado["lista_ok"] = ahora
+        _estado["lista_seg"] = ahora - inicio
+        vistos = set()
+        for t in lista:
+            h = t["handle"]
+            vistos.add(h)
+            vista = t.get("preview") or ""
+            chat = _chats.setdefault(h, {"resultado": _guardados.get(h), "salida_leida": None, "leido_en": 0.0,
+                                         "leyendo": False, "trabajando": 0})
+            antes = chat["trabajando"]
+            chat["titulo"] = t.get("title") or h
+            chat["trabajando"] = 1 if TRABAJA in vista else 0
+            chat["pregunta"] = 1 if not chat["trabajando"] and PREGUNTA.search(vista) else 0
+            salida = t.get("lastOutputAt")
+            hace = ahora - chat["leido_en"]
+            if chat["trabajando"]:
+                toca = hace >= RELECTURA_TRABAJANDO
+            else:
+                termino = antes == 1                                   # acaba de terminar su turno
+                toca = termino or (salida != chat["salida_leida"] and hace >= ESPERA_RELECTURA)
+            if not chat["leyendo"] and (toca or hace >= RESPALDO_BLOQUE):
+                chat["leyendo"] = True
+                lanzar.append((h, salida))
+        for h in set(_chats) - vistos:
+            del _chats[h]
+    for h, salida in lanzar:
+        threading.Thread(target=leer_bloque, args=(estacion, h, salida), daemon=True).start()
 
-    bitacoras = bitacoras_previas
-    if bitacoras is None or time.time() - bitacoras[0] >= CADA_BITACORAS:
-        filas = eventos.bitacoras(repo, zona)
-        bitacoras = (time.time(), filas) if filas is not None else bitacoras
-        ok = ok and filas is not None
-    for b in (bitacoras[1] if bitacoras else None) or []:
-        base = dict(estacion=ESTACION, casa=b["casa"])
-        hora = segundos(b["actualizada"], zona)
-        if hora:
-            lineas.append(f"uondr_casa_bitacora_hora{etiquetas(**base)} {hora:.0f}")
-        lineas.append(f"uondr_casa_falla_reciente{etiquetas(**base)} {fallas_seguidas(b['registro'])}")
 
-    lineas += [f"uondr_eventos_lectura_ok {1 if ok else 0}",
-               f"uondr_eventos_lectura_hora {time.time():.0f}",
-               f"uondr_eventos_lectura_segundos {time.time() - inicio:.1f}"]
-    encabezado = [
+def bucle_chats(estacion, zona):
+    while True:
+        inicio = time.time()
+        try:
+            vuelta_chats(estacion)
+        except Exception as ex:  # noqa: BLE001 — el servicio no debe caerse por una lectura
+            registrar(f"error chats {ex}")
+        publicar(zona)
+        time.sleep(max(0.2, CADA_LISTA - (time.time() - inicio)))
+
+
+# ---------- bitácoras: solo cuando cambia el último commit de casas/ ----------
+
+def bucle_bitacoras(repo, zona):
+    global _bitacoras
+    while True:
+        try:
+            commits = eventos.gh_json(f"repos/{repo}/commits?path=casas&per_page=1")
+            sha = commits[0].get("sha") if commits else None
+            ok = commits is not None
+            if ok and sha != _estado["sha"]:
+                filas = eventos.bitacoras(repo, zona)
+                ok = filas is not None
+                if ok:
+                    with _candado:
+                        _bitacoras = filas
+                        _estado["sha"] = sha
+            with _candado:
+                _estado["bitacoras_ok"] = ok
+        except Exception as ex:  # noqa: BLE001
+            registrar(f"error bitácoras {ex}")
+            with _candado:
+                _estado["bitacoras_ok"] = False
+        publicar(zona)
+        time.sleep(CADA_COMMIT)
+
+
+# ---------- texto para Prometheus ----------
+
+def publicar(zona):
+    global _texto
+    lineas = [
         "# HELP uondr_agente_info Chat de agente abierto en la estación (1 por chat).",
         "# HELP uondr_agente_trabajando 1 si el chat está trabajando, 0 si espera.",
+        "# HELP uondr_agente_pregunta 1 si el chat muestra una pregunta o un permiso y espera a una persona.",
         "# HELP uondr_agente_estado Estado del último bloque RESULTADO del chat.",
         "# HELP uondr_agente_resultado_hora Hora (unix) del último bloque RESULTADO.",
         "# HELP uondr_casa_bitacora_hora Hora (unix) del último commit de la bitácora de la casa.",
         "# HELP uondr_casa_falla_reciente 1 si la fila más reciente del registro de la bitácora dice falló.",
+        "# HELP uondr_eventos_lectura_hora Hora (unix) de la última lectura buena de Orca.",
     ]
-    return "\n".join(encabezado + lineas) + "\n", bitacoras
-
-
-def ciclo():
-    global _texto
-    estacion = eventos.leer_env("EVENTOS_ESTACION_REVIT")
-    repo = eventos.leer_env("EVENTOS_REPO_REVIT")
-    zona = ZoneInfo(eventos.leer_env("OBS_ZONA", "America/Merida"))
-    bitacoras = None
-    while True:
-        try:
-            texto, bitacoras = leer(estacion, repo, zona, bitacoras)
-        except Exception as ex:  # noqa: BLE001 — el servicio no debe caerse por una lectura
-            texto = f"# error: {esc(ex)}\nuondr_eventos_lectura_ok 0\nuondr_eventos_lectura_hora {time.time():.0f}\n"
-            print(f"{datetime.now():%Y-%m-%d %H:%M:%S} error {ex}", flush=True)
-        with _candado:
-            _texto = texto
-        time.sleep(CADA_CHATS)
+    with _candado:
+        for chat in _chats.values():
+            r = chat["resultado"] or {}
+            base = dict(estacion=ESTACION, chat=chat["titulo"], casa=r.get("casa") or "")
+            estado = r["estado"].split()[0] if r.get("estado") else "sin bloque"
+            if estado not in ESTADOS:
+                estado = "sin bloque"
+            lineas.append(f"uondr_agente_info{etiquetas(**base)} 1")
+            lineas.append(f"uondr_agente_trabajando{etiquetas(**base)} {chat['trabajando']}")
+            lineas.append(f"uondr_agente_pregunta{etiquetas(**base)} {chat['pregunta']}")
+            lineas.append(f"uondr_agente_estado{etiquetas(**base, estado=estado)} 1")
+            hora = segundos(r.get("hora"), zona)
+            if hora:
+                lineas.append(f"uondr_agente_resultado_hora{etiquetas(**base)} {hora:.0f}")
+        for b in _bitacoras:
+            base = dict(estacion=ESTACION, casa=b["casa"])
+            hora = segundos(b["actualizada"], zona)
+            if hora:
+                lineas.append(f"uondr_casa_bitacora_hora{etiquetas(**base)} {hora:.0f}")
+            lineas.append(f"uondr_casa_falla_reciente{etiquetas(**base)} {falla_reciente(b['registro'])}")
+        ok = time.time() - _estado["lista_ok"] < GRACIA and _estado["bitacoras_ok"]
+        lineas += [f"uondr_eventos_lectura_ok {1 if ok else 0}",
+                   f"uondr_eventos_lectura_hora {_estado['lista_ok']:.0f}",
+                   f"uondr_eventos_lectura_segundos {_estado['lista_seg']:.1f}"]
+        _texto = "\n".join(lineas) + "\n"
 
 
 class Metricas(BaseHTTPRequestHandler):
@@ -139,8 +264,12 @@ class Metricas(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    if not eventos.leer_env("EVENTOS_ESTACION_REVIT") or not eventos.leer_env("EVENTOS_REPO_REVIT"):
+    estacion = eventos.leer_env("EVENTOS_ESTACION_REVIT")
+    repo = eventos.leer_env("EVENTOS_REPO_REVIT")
+    if not estacion or not repo:
         sys.exit("Faltan EVENTOS_ESTACION_REVIT y EVENTOS_REPO_REVIT en observabilidad/mac/.env")
-    threading.Thread(target=ciclo, daemon=True).start()
-    print(f"exportador de eventos en http://127.0.0.1:{PUERTO}/metrics", flush=True)
+    zona = ZoneInfo(eventos.leer_env("OBS_ZONA", "America/Merida"))
+    threading.Thread(target=bucle_chats, args=(estacion, zona), daemon=True).start()
+    threading.Thread(target=bucle_bitacoras, args=(repo, zona), daemon=True).start()
+    registrar(f"exportador de eventos en http://127.0.0.1:{PUERTO}/metrics · chats cada {CADA_LISTA} s")
     ThreadingHTTPServer(("127.0.0.1", PUERTO), Metricas).serve_forever()

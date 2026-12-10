@@ -148,7 +148,7 @@ En Grafana: carpeta **UONDR** → **UONDR · Estaciones**, o directo en <http://
 | 06 · TARJETA DE VIDEO | Uso y memoria de la NVIDIA |
 | 07 · DISCO Y RED | Espacio libre por disco y tráfico de red |
 | 08 · FICHA TÉCNICA | Hardware de cada estación |
-| 09 · AGENTES | Chats de agente de la estación Revit: cuántos hay, cuántos trabajan, cuántos esperan al arquitecto o fallaron, el último resultado de cada uno y la bitácora de cada casa |
+| 09 · AGENTES | Chats de agente de la estación Revit, casi en vivo: cuántos hay, cuántos trabajan, cuántos esperan al arquitecto o fallaron, si alguno tiene una pregunta en pantalla, el último resultado de cada uno y la bitácora de cada casa |
 
 Los títulos de sección van numerados y en mayúsculas, sin emojis. Las áreas apiladas se dibujan sin línea para que cada color corresponda a su programa.
 
@@ -255,7 +255,7 @@ Qué hace cada agente de la estación Revit, además del procesador y la memoria
 | Nivel | Qué | Estado |
 |---|---|---|
 | 1 · Bitácora y bloque RESULTADO | Con la skill `casa-revit` del repo de modelado, cada agente lleva `casas/<clave>/BITACORA.md`, la sube a GitHub y cierra cada bloque de trabajo con un bloque `RESULTADO` de seis líneas: casa y hora, estado, hecho, verificado, sin verificar y siguiente | ✅ 10-dic: skill instalada en el repo de modelado con el visto bueno del arquitecto, y lector en la Mac |
-| 2 · Estado por casa en Grafana | Exportador en la Mac (`observabilidad/mac/eventos/exportador.py`): cada minuto lee los chats por Orca y cada 5 minutos las bitácoras por GitHub. Prometheus lo recoge cada minuto y el tablero lo muestra en 09 · AGENTES | ✅ 10-dic. Se hizo desde la Mac, sin tocar la estación ni pedir permiso de administrador, y además ve si cada chat está trabajando |
+| 2 · Estado por casa en Grafana | Exportador en la Mac (`observabilidad/mac/eventos/exportador.py`), casi en vivo: cada 2 s lee el estado de todos los chats por Orca y revisa GitHub cada 20 s. Prometheus lo recoge cada 2 s y el tablero se refresca cada 5 s, en 09 · AGENTES | ✅ 10-dic. Se hizo desde la Mac, sin tocar la estación ni pedir permiso de administrador. Ve si cada chat trabaja, espera o tiene una pregunta en pantalla |
 | 3 · Alertas a Discord | Casa bloqueada o esperando decisión por mucho tiempo, o una falla | Pendiente |
 
 Estados del bloque: `completo`, `bloqueado`, `necesita-decisión` y `falló`.
@@ -269,6 +269,23 @@ curl -s http://127.0.0.1:9188/metrics                 # lo que recoge Prometheus
 `instalar.sh` instala el exportador como servicio de launchd y agrega a Prometheus el trabajo `agentes`, solo si `.env` tiene `EVENTOS_ESTACION_REVIT` y `EVENTOS_REPO_REVIT`. Su registro está en `~/Library/Logs/uondr-eventos.log`. Las métricas llevan el título del chat y la clave de la casa. Se guardan solo en el Prometheus de la Mac, nunca en el repo.
 
 El lector toma el entorno de Orca y el repo de `observabilidad/mac/.env` (`EVENTOS_ESTACION_REVIT` y `EVENTOS_REPO_REVIT`). Lee la terminal de cada agente con `orca terminal read` y las bitácoras con `gh api`.
+
+### Casi en vivo
+
+Un cambio en un chat llega al tablero en unos 3 a 8 s. Medido el 10-dic: de Orca a Prometheus tarda de 1 a 3 s, y el tablero se refresca cada 5 s, el mínimo de Grafana.
+
+| Qué | Cada cuánto | Cómo |
+|---|---|---|
+| Estado de cada chat: trabaja, espera o pregunta | 2 s | Una sola llamada, `orca terminal list`, trae todos los chats con el final de su pantalla. `esc to interrupt` quiere decir que trabaja. Una lista de opciones o un permiso quiere decir que espera a una persona |
+| Bloque RESULTADO | Al terminar cada turno | Lee la pantalla del chat en cuanto deja de trabajar. Mientras trabaja, la lee cada 20 s, y como respaldo cada 5 min |
+| Bitácoras | 20 s | Revisa el último commit de `casas/` y relee solo si cambió |
+| Prometheus | 2 s | Trabajo `agentes`. El exportador entrega lo que ya leyó, sin esperar |
+| Tablero | 5 s | Refresco de todo el tablero |
+
+- Orca entrega solo la pantalla visible del chat, unas 30 líneas, sin historial. Por eso el exportador lee el bloque al terminar cada turno, cuando todavía está en pantalla. Guarda el último bloque que vio en `~/Library/Application Support/uondr-eventos/bloques.json`, así no se pierde si sale de la pantalla o si el servicio se reinicia.
+- El lector de la terminal, `eventos.py`, tiene el mismo límite: solo ve el bloque si sigue en pantalla.
+- Consumo en la Mac: cerca del 15 % de un núcleo, menos del 2 % del total.
+- La columna Hace no baja de 0. Algunos agentes escriben en el bloque una hora unos minutos adelantada.
 
 ## Siguientes pasos
 
