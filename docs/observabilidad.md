@@ -252,7 +252,7 @@ Qué hace cada agente de la estación Revit, además del procesador y la memoria
 
 | Nivel | Qué | Estado |
 |---|---|---|
-| 1 · Bitácora y bloque RESULTADO | Con la skill `casa-revit` del repo de modelado, cada agente lleva `casas/<clave>/BITACORA.md`, la sube a GitHub y cierra cada bloque de trabajo con un bloque `RESULTADO` de seis líneas: casa y hora, estado, hecho, verificado, sin verificar y siguiente | Lector listo el 10-dic. La skill espera el visto bueno del arquitecto |
+| 1 · Bitácora y bloque RESULTADO | Con la skill `casa-revit` del repo de modelado, cada agente lleva `casas/<clave>/BITACORA.md`, la sube a GitHub y cierra cada bloque de trabajo con un bloque `RESULTADO` de seis líneas: casa y hora, estado, hecho, verificado, sin verificar y siguiente | ✅ 10-dic: skill instalada en el repo de modelado con el visto bueno del arquitecto, y lector en la Mac |
 | 2 · Estado por casa en Grafana | Archivo de métricas por casa que publica el exportador de la estación | Pendiente. Hoy el exportador no tiene activo ese colector y activarlo pide permiso de administrador |
 | 3 · Alertas a Discord | Casa bloqueada o esperando decisión por mucho tiempo, o una falla | Pendiente, depende del nivel 2 |
 
@@ -269,4 +269,4 @@ El lector toma el entorno de Orca y el repo de `observabilidad/mac/.env` (`EVENT
 
 | Paso | Qué |
 |---|---|
-| Eventos de agentes | A cargo del agente coordinador desde el 9-dic. Nivel 1: lector listo; falta instalar la skill en el repo de modelado. Nivel 2: estado por casa en Grafana con un archivo de métricas que publica el exportador de la estación (hoy no tiene activo ese colector; activarlo pide permiso de administrador). Nivel 3: alertas a Discord |
+| Eventos de agentes | A cargo del agente coordinador desde el 9-dic. Nivel 1 listo el 10-dic. Nivel 2: estado por casa en Grafana con un archivo de métricas que publica el exportador de la estación (hoy no tiene activo ese colector; activarlo pide permiso de administrador). Nivel 3: alertas a Discord |

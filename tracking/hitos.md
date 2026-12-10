@@ -35,3 +35,4 @@
 | 2026-11-25 | Fase de validación completa: las 7 pruebas pasaron. Las dos estaciones pueden hornear | ✅ |
 | 2026-12-10 | Conector de Revit de la estación Revit actualizado de 1.2.2 a 2.5.3. La huella de una casa sale idéntica antes y después | ✅ |
 | 2026-12-10 | MCP de 3ds Max de la estación 3ds Max actualizado de 1.7.6 a 1.7.8, sin cerrar 3ds Max | ✅ |
+| 2026-12-10 | Eventos de agentes, nivel 1: bitácora por casa y bloque RESULTADO en los agentes de Revit, y lector en la Mac | ✅ |
