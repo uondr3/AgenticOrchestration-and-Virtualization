@@ -84,7 +84,8 @@ Grafana queda en <http://127.0.0.1:3000>. El primer inicio pide cambiar la contr
 | Apagar | `tailscale serve --http=80 off` |
 | Por qué http | El túnel de Tailscale ya va cifrado. Los certificados HTTPS de Tailscale publicarían el nombre de la Mac en un registro público |
 | Nombre corto | Chrome bloquea la dirección larga `*.ts.net` por http; el nombre corto sí abre |
-| Pendiente | Hoy las PCs de las estaciones también pueden abrirlo, porque la vista es anónima. Falta una regla de acceso en Tailscale si solo debe verlo el coordinador |
+| Quién lo ve | Las PCs de las estaciones también pueden abrirlo, porque la vista es anónima y de solo lectura. Desde el 10-dic el arquitecto de la estación Revit lo usa a propósito, con `?var-estacion=Estaci%C3%B3n%20Revit` al final de la liga para abrirlo filtrado a su estación. El filtro se puede quitar desde el selector, así que no es un candado |
+| Comprobado | 10-dic, desde la PC de la estación Revit: la salud de Grafana, la página del tablero y su API responden 200 sin contraseña |
 | Requisito | La Mac prendida y despierta |
 
 ## Estado
