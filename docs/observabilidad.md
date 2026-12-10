@@ -246,8 +246,27 @@ La sección **08 · FICHA TÉCNICA**, al final del tablero, muestra el hardware 
 
 Arriba de la ficha hay dos paneles en vivo que se actualizan solos cuando se mueve la RAM: **RAM instalada**, que reporta Windows, y **Módulos de RAM**, que lee OhmGraphite de cada módulo. Si no coinciden con la ficha, toca volver a correr el script.
 
+## Eventos de agentes
+
+Qué hace cada agente de la estación Revit, además del procesador y la memoria. Es solo lectura y la estación no manda nada a la Mac: la Mac pasa a leer.
+
+| Nivel | Qué | Estado |
+|---|---|---|
+| 1 · Bitácora y bloque RESULTADO | Con la skill `casa-revit` del repo de modelado, cada agente lleva `casas/<clave>/BITACORA.md`, la sube a GitHub y cierra cada bloque de trabajo con un bloque `RESULTADO` de seis líneas: casa y hora, estado, hecho, verificado, sin verificar y siguiente | Lector listo el 10-dic. La skill espera el visto bueno del arquitecto |
+| 2 · Estado por casa en Grafana | Archivo de métricas por casa que publica el exportador de la estación | Pendiente. Hoy el exportador no tiene activo ese colector y activarlo pide permiso de administrador |
+| 3 · Alertas a Discord | Casa bloqueada o esperando decisión por mucho tiempo, o una falla | Pendiente, depende del nivel 2 |
+
+Estados del bloque: `completo`, `bloqueado`, `necesita-decisión` y `falló`.
+
+```bash
+python3 observabilidad/mac/eventos/eventos.py          # tabla: último RESULTADO de cada chat y bitácora de cada casa
+python3 observabilidad/mac/eventos/eventos.py --json   # lo mismo en JSON, base del nivel 2
+```
+
+El lector toma el entorno de Orca y el repo de `observabilidad/mac/.env` (`EVENTOS_ESTACION_REVIT` y `EVENTOS_REPO_REVIT`). Lee la terminal de cada agente con `orca terminal read` y las bitácoras con `gh api`.
+
 ## Siguientes pasos
 
 | Paso | Qué |
 |---|---|
-| Eventos de agentes | A cargo del agente coordinador desde el 9-dic. Nivel 1: bitácora por casa y bloque de resultado al cerrar cada bloque. Nivel 2: estado por casa en Grafana con un archivo de métricas que publica el exportador de la estación (hoy no tiene activo ese colector; activarlo pide permiso de administrador). Nivel 3: alertas a Discord |
+| Eventos de agentes | A cargo del agente coordinador desde el 9-dic. Nivel 1: lector listo; falta instalar la skill en el repo de modelado. Nivel 2: estado por casa en Grafana con un archivo de métricas que publica el exportador de la estación (hoy no tiene activo ese colector; activarlo pide permiso de administrador). Nivel 3: alertas a Discord |
