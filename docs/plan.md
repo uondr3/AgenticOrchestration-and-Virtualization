@@ -36,6 +36,7 @@
 | 2026-12-09 | El conector de Revit pasa de la 1.2.2 a la 2.5.3 el 10-dic en la mañana, ejecutado por el agente coordinador con un script del repo: respaldo completo, prueba del instalador sin cambios, instalación sin tocar la configuración de los clientes, huella idéntica de una copia antes y después, y vuelta atrás al respaldo si algo falla dos veces | Avisa cuando una ventana bloquea a Revit, consulta la API real y da mejores errores. La prueba sobre copia cubre el cambio de compilador de los módulos guardados |
 | 2026-12-09 | Los eventos de agentes (fase 5 de observabilidad) quedan a cargo del agente coordinador. Orden: bitácora por casa y bloque de resultado, después estado por casa en Grafana y al final alertas a Discord | El coordinador es dueño de la observabilidad. La propuesta inicial la hizo el agente del repo de producto |
 | 2026-12-09 | Las estaciones se quedan en la versión de Orca que tienen. El 10-dic solo se actualiza la Mac, antes de la ventana del conector, y se prueba el canal con las estaciones | Decisión del coordinador. Una Mac más nueva ya controló bien a una estación más vieja (5-dic) |
+| 2026-12-10 | El MCP de 3ds Max se queda en la línea 1.7: hoy en la 1.7.8. No se sube a la 2.0 | La 2.0 pide 3ds Max 2023 a 2027 y la estación usa 2021. La 1.7.8 solo cambia el lado de Python, así que se actualizó sin cerrar 3ds Max |
 
 ## Fases
 

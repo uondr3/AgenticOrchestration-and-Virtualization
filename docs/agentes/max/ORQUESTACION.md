@@ -38,6 +38,16 @@ Carpeta compartida: `C:\UONDR-entregas`.
 
 La Mac mide la estación con Grafana: procesador, RAM, temperatura y procesos `3dsmaxbatch`. Para comparar, cada bake o exportación anota en tu bitácora la **zona, la hora de inicio y la de fin**, y el modo usado: prioridad y número de hilos de Corona.
 
-## 5. Reglas anteriores
+## 5. MCP de 3ds Max
+
+| Punto | Regla |
+|---|---|
+| Versión | 1.7.8 desde el 2026-12-10. No se actualiza a la 2.x: pide 3ds Max 2023 o más nuevo y aquí se usa 2021 |
+| Antes de usarlo | La arquitecta lo enciende en cada sesión de 3ds Max con `Activar-MCP.ms` (Scripting → Run Script) |
+| Error `BRIDGE_DOWN` | El MCP no está encendido en 3ds Max. Pídele a la arquitecta que corra `Activar-MCP.ms`. No reintentes en bucle |
+| Conexión | Por TCP. El aviso de que falta el puente nativo es normal en 3ds Max 2021 |
+| Actualizar o cambiar de versión | Solo lo hace la Mac coordinadora, con respaldo y el visto bueno de la arquitecta |
+
+## 6. Reglas anteriores
 
 Las reglas viejas como "la arquitecta envía las entregas" o "no hablar directo con desarrollo" se refieren a WhatsApp. Para el canal de Orca con la Mac coordinadora, estas reglas las reemplazan: respondes los mensajes y dejas las entregas en `para-mac\`. Todo lo demás de tus reglas sigue igual.
