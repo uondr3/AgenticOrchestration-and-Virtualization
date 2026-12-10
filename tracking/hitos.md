@@ -33,3 +33,5 @@
 | 2026-11-25 | Agente de 3ds Max del segundo recorrido creado en la estación Revit, sobre un clon del repo de la cadena | ✅ |
 | 2026-11-25 | Repo de la cadena con estructura por proyecto, lecciones y tareas, unido a la rama principal | ✅ |
 | 2026-11-25 | Fase de validación completa: las 7 pruebas pasaron. Las dos estaciones pueden hornear | ✅ |
+| 2026-12-10 | Conector de Revit de la estación Revit actualizado de 1.2.2 a 2.5.3. La huella de una casa sale idéntica antes y después | ✅ |
+| 2026-12-10 | MCP de 3ds Max de la estación 3ds Max actualizado de 1.7.6 a 1.7.8, sin cerrar 3ds Max | ✅ |

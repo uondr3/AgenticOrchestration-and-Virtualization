@@ -37,6 +37,7 @@
 | 2026-12-09 | Los eventos de agentes (fase 5 de observabilidad) quedan a cargo del agente coordinador. Orden: bitácora por casa y bloque de resultado, después estado por casa en Grafana y al final alertas a Discord | El coordinador es dueño de la observabilidad. La propuesta inicial la hizo el agente del repo de producto |
 | 2026-12-09 | Las estaciones se quedan en la versión de Orca que tienen. El 10-dic solo se actualiza la Mac, antes de la ventana del conector, y se prueba el canal con las estaciones | Decisión del coordinador. Una Mac más nueva ya controló bien a una estación más vieja (5-dic) |
 | 2026-12-10 | El MCP de 3ds Max se queda en la línea 1.7: hoy en la 1.7.8. No se sube a la 2.0 | La 2.0 pide 3ds Max 2023 a 2027 y la estación usa 2021. La 1.7.8 solo cambia el lado de Python, así que se actualizó sin cerrar 3ds Max |
+| 2026-12-10 | Orca de la Mac se queda en la 1.4.291, sin actualizar por ahora. Las estaciones siguen en la 1.4.290 | Decisión del coordinador, para no perder tiempo. La Mac controla bien a las dos estaciones con esas versiones |
 
 ## Fases
 
