@@ -37,3 +37,5 @@
 | 2026-12-10 | MCP de 3ds Max de la estación 3ds Max actualizado de 1.7.6 a 1.7.8, sin cerrar 3ds Max | ✅ |
 | 2026-12-10 | Eventos de agentes, nivel 1: bitácora por casa y bloque RESULTADO en los agentes de Revit, y lector en la Mac | ✅ |
 | 2026-12-10 | Eventos de agentes, nivel 2: estado de cada chat y de cada bitácora en Grafana, sección 09 · AGENTES | ✅ |
+| 2026-12-10 | Eventos de agentes casi en vivo: un cambio en un chat llega al tablero en 3 a 8 s | ✅ |
+| 2026-12-10 | Eventos de agentes, nivel 3: alertas a Discord de chats que esperan, preguntas sin contestar, fallas y lectura caída | ✅ |

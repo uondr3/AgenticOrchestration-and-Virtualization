@@ -170,7 +170,7 @@ Las notificaciones llegan a un canal de Discord por medio de un **webhook**: un 
 
 | Quién avisa | Cómo | Qué manda |
 |---|---|---|
-| Grafana | Punto de contacto `discord-uondr` | Las 5 alertas de las estaciones |
+| Grafana | Punto de contacto `discord-uondr` | Las 5 alertas de las estaciones y las 4 de los agentes |
 | Agente coordinador | Herramienta `avisar` del MCP `uondr-discord` | Avances terminados, fallas y decisiones pendientes |
 
 ### Alertas de Grafana
@@ -182,6 +182,16 @@ Las notificaciones llegan a un canal de Discord por medio de un **webhook**: un 
 | Procesador arriba de 90 °C | Durante 2 min | crítico |
 | Tarjeta NVIDIA arriba de 85 °C | Durante 2 min | crítico |
 | Disco del sistema con menos de 10 % libre | Disco C:, durante 15 min | aviso |
+
+Alertas de los agentes de la estación Revit (nivel 3 de los eventos de agentes, grupo `agentes`, se evalúan cada 30 s):
+
+| Alerta | Condición | Severidad |
+|---|---|---|
+| Chat esperando al arquitecto | El último resultado dice `bloqueado` o `necesita-decisión` y el chat lleva 20 min sin trabajar | aviso |
+| Chat con una pregunta en pantalla | Una pregunta o un permiso sin contestar durante 10 min | aviso |
+| Agente reportó una falla | El último resultado o la fila más reciente de la bitácora de la casa dice `falló`. Avisa enseguida | crítico |
+| La Mac no puede leer los chats de agente | La estación responde, pero Orca o GitHub no, durante 10 min. Si la estación está apagada, avisa solo "Estación desconectada" | aviso |
+
 
 - Los avisos llegan de lunes a viernes de 9:00 a 18:00 y el sábado de 9:00 a 13:00. Fuera de ese horario y en domingo se silencian.
 - Se agrupan por alerta y estación, y una alerta activa se repite cada 4 horas.
@@ -256,7 +266,7 @@ Qué hace cada agente de la estación Revit, además del procesador y la memoria
 |---|---|---|
 | 1 · Bitácora y bloque RESULTADO | Con la skill `casa-revit` del repo de modelado, cada agente lleva `casas/<clave>/BITACORA.md`, la sube a GitHub y cierra cada bloque de trabajo con un bloque `RESULTADO` de seis líneas: casa y hora, estado, hecho, verificado, sin verificar y siguiente | ✅ 10-dic: skill instalada en el repo de modelado con el visto bueno del arquitecto, y lector en la Mac |
 | 2 · Estado por casa en Grafana | Exportador en la Mac (`observabilidad/mac/eventos/exportador.py`), casi en vivo: cada 2 s lee el estado de todos los chats por Orca y revisa GitHub cada 20 s. Prometheus lo recoge cada 2 s y el tablero se refresca cada 5 s, en 09 · AGENTES | ✅ 10-dic. Se hizo desde la Mac, sin tocar la estación ni pedir permiso de administrador. Ve si cada chat trabaja, espera o tiene una pregunta en pantalla |
-| 3 · Alertas a Discord | Casa bloqueada o esperando decisión por mucho tiempo, o una falla | Pendiente |
+| 3 · Alertas a Discord | Chat esperando al arquitecto 20 min, pregunta sin contestar 10 min, falla del agente y lectura caída 10 min. Ver "Alertas de Grafana" | ✅ 10-dic |
 
 Estados del bloque: `completo`, `bloqueado`, `necesita-decisión` y `falló`.
 
@@ -285,10 +295,10 @@ Un cambio en un chat llega al tablero en unos 3 a 8 s. Medido el 10-dic: de Orca
 - Orca entrega solo la pantalla visible del chat, unas 30 líneas, sin historial. Por eso el exportador lee el bloque al terminar cada turno, cuando todavía está en pantalla. Guarda el último bloque que vio en `~/Library/Application Support/uondr-eventos/bloques.json`, así no se pierde si sale de la pantalla o si el servicio se reinicia.
 - El lector de la terminal, `eventos.py`, tiene el mismo límite: solo ve el bloque si sigue en pantalla.
 - Consumo en la Mac: cerca del 15 % de un núcleo, menos del 2 % del total.
-- La columna Hace no baja de 0. Algunos agentes escriben en el bloque una hora unos minutos adelantada.
+- La columna Hace no baja de 0. Algunos agentes escribían en el bloque una hora unos minutos adelantada. Desde el 10-dic, con el visto bueno del arquitecto, la skill pide tomar la hora del reloj de la PC.
 
 ## Siguientes pasos
 
 | Paso | Qué |
 |---|---|
-| Eventos de agentes | A cargo del agente coordinador desde el 9-dic. Niveles 1 y 2 listos el 10-dic. Falta el nivel 3: alertas a Discord cuando un chat esté bloqueado o esperando decisión por mucho tiempo, o falle |
+| Eventos de agentes | A cargo del agente coordinador desde el 9-dic. Los tres niveles quedaron listos el 10-dic. Falta ajustar los tiempos de las alertas según cómo se use |

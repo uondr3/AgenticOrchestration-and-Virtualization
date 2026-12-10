@@ -1,4 +1,4 @@
-# Reglas de alerta de las estaciones. Se cargan por provisioning.
+# Reglas de alerta de las estaciones y de los agentes. Se cargan por provisioning.
 # Todas llevan la etiqueta equipo=uondr para que las rutee la política de correo.
 apiVersion: 1
 
@@ -134,3 +134,115 @@ groups:
         labels: { equipo: uondr, severidad: aviso }
         annotations:
           summary: '{{ $labels.estacion }}: disco C: con {{ humanizePercentage $values.A.Value }} libre'
+
+  # Eventos de agentes, nivel 3. Leen lo que publica observabilidad/mac/eventos/exportador.py.
+  # Los nombres de chat y de casa solo existen en el Prometheus de la Mac y en Discord, nunca en el repo.
+  - orgId: 1
+    name: agentes
+    folder: UONDR
+    interval: 30s
+    rules:
+      - uid: uondr-agente-espera
+        title: Chat esperando al arquitecto
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus-uondr
+            model:
+              refId: A
+              expr: 'max by (estacion, chat, casa, estado) (uondr_agente_estado{estado=~"bloqueado|necesita-decisión"}) unless on (chat) (uondr_agente_trabajando == 1)'
+              instant: true
+              range: false
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions: [{ evaluator: { type: gt, params: [0] } }]
+        for: 20m
+        noDataState: OK
+        execErrState: Error
+        labels: { equipo: uondr, severidad: aviso }
+        annotations:
+          summary: '{{ $labels.estacion }} · {{ $labels.chat }} (casa {{ $labels.casa }}) lleva más de 20 min quieto y su último resultado dice {{ $labels.estado }}'
+          description: 'El agente espera al arquitecto. El detalle está en el bloque RESULTADO al final de su chat.'
+
+      - uid: uondr-agente-pregunta
+        title: Chat con una pregunta en pantalla
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus-uondr
+            model: { refId: A, expr: 'max by (estacion, chat) (uondr_agente_pregunta)', instant: true, range: false }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions: [{ evaluator: { type: gt, params: [0] } }]
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        labels: { equipo: uondr, severidad: aviso }
+        annotations:
+          summary: '{{ $labels.estacion }} · {{ $labels.chat }} tiene una pregunta o un permiso en pantalla desde hace más de 10 min'
+          description: 'El agente no sigue hasta que alguien elija una opción en su chat.'
+
+      - uid: uondr-agente-fallo
+        title: Agente reportó una falla
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus-uondr
+            model:
+              refId: A
+              expr: 'max by (estacion, casa) (uondr_agente_estado{estado="falló"}) or on (casa) max by (estacion, casa) (uondr_casa_falla_reciente == 1)'
+              instant: true
+              range: false
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions: [{ evaluator: { type: gt, params: [0] } }]
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels: { equipo: uondr, severidad: critico }
+        annotations:
+          summary: '{{ $labels.estacion }} · casa {{ $labels.casa }}: un agente reportó falló'
+          description: 'Lo dice su último bloque RESULTADO o la fila más reciente de la bitácora de la casa.'
+
+      - uid: uondr-eventos-lectura
+        title: La Mac no puede leer los chats de agente
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus-uondr
+            model:
+              refId: A
+              # Solo si la estación responde; si está apagada ya avisa "Estación desconectada"
+              expr: 'label_replace(count((max(time() - uondr_eventos_lectura_hora) > 120) or (max(uondr_eventos_lectura_ok) == 0) or absent(uondr_eventos_lectura_hora)) and on () (max(up{job="estaciones", estacion="Estación Revit"}) == 1), "estacion", "Estación Revit", "", "")'
+              instant: true
+              range: false
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions: [{ evaluator: { type: gt, params: [0] } }]
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        labels: { equipo: uondr, severidad: aviso }
+        annotations:
+          summary: '{{ $labels.estacion }}: la Mac no puede leer los chats de agente desde hace 10 min'
+          description: 'La estación responde, pero Orca o GitHub no. Revisa ~/Library/Logs/uondr-eventos.log en la Mac.'
