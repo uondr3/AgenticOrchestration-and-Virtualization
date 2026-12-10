@@ -148,7 +148,7 @@ En Grafana: carpeta **UONDR** → **UONDR · Estaciones**, o directo en <http://
 | 06 · TARJETA DE VIDEO | Uso y memoria de la NVIDIA |
 | 07 · DISCO Y RED | Espacio libre por disco y tráfico de red |
 | 08 · FICHA TÉCNICA | Hardware de cada estación |
-| 09 · AGENTES | Chats de agente de la estación Revit, casi en vivo: cuántos hay, cuántos trabajan, cuántos esperan al arquitecto o fallaron, si alguno tiene una pregunta en pantalla, el último resultado de cada uno y la bitácora de cada casa |
+| 09 · AGENTES | Chats de agente de la estación Revit, casi en vivo: cuántos hay, cuántos trabajan, cuántos esperan al arquitecto (quietos con bloqueado o necesita decisión, o con una pregunta) o fallaron, si alguno tiene una pregunta en pantalla, el último resultado de cada uno y la bitácora de cada casa |
 
 Los títulos de sección van numerados y en mayúsculas, sin emojis. Las áreas apiladas se dibujan sin línea para que cada color corresponda a su programa.
 

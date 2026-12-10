@@ -59,7 +59,8 @@ Q = {
     # 09 · AGENTES: los publica observabilidad/mac/eventos/exportador.py en la Mac
     "agentes": 'count(uondr_agente_info) or vector(0)',
     "agentes_trabajando": 'sum(uondr_agente_trabajando) or vector(0)',
-    "agentes_esperan": 'count(uondr_agente_estado{estado=~"bloqueado|necesita-decisión"} '
+    "agentes_esperan": 'count((uondr_agente_estado{estado=~"bloqueado|necesita-decisión"} '
+                       'unless on (chat) (uondr_agente_trabajando == 1)) '
                        'or on (chat) (uondr_agente_pregunta == 1)) or vector(0)',
     "agentes_fallas": 'count(uondr_agente_estado{estado="falló"}) or vector(0)',
     "eventos_ok": 'uondr_eventos_lectura_ok',
@@ -438,8 +439,8 @@ def construir():
         indicador("Chats", Q["agentes"], 0, y, 4, descripcion="Chats de agente abiertos en la estación"),
         indicador("Trabajando", Q["agentes_trabajando"], 4, y, 5, descripcion="Chats que están trabajando ahora"),
         indicador("Esperan", Q["agentes_esperan"], 9, y, 5, umbral=umbrales((AVISO, 1)),
-                  descripcion="Esperan al arquitecto: chats con una pregunta en pantalla o cuyo último resultado "
-                              "dice bloqueado o necesita decisión"),
+                  descripcion="Esperan al arquitecto: chats con una pregunta en pantalla, o quietos y con un último "
+                              "resultado que dice bloqueado o necesita decisión"),
         indicador("Fallaron", Q["agentes_fallas"], 14, y, 5, umbral=umbrales((CRITICO, 1)),
                   descripcion="Chats cuyo último resultado dice falló"),
         indicador("Lectura", Q["eventos_ok"], 19, y, 5, umbral=umbrales((BUENO, 1)),

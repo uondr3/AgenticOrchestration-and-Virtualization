@@ -2513,7 +2513,7 @@
       "type": "stat",
       "id": 36,
       "title": "Esperan",
-      "description": "Esperan al arquitecto: chats con una pregunta en pantalla o cuyo último resultado dice bloqueado o necesita decisión",
+      "description": "Esperan al arquitecto: chats con una pregunta en pantalla, o quietos y con un último resultado que dice bloqueado o necesita decisión",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus-uondr"
@@ -2530,7 +2530,7 @@
             "type": "prometheus",
             "uid": "prometheus-uondr"
           },
-          "expr": "count(uondr_agente_estado{estado=~\"bloqueado|necesita-decisión\"} or on (chat) (uondr_agente_pregunta == 1)) or vector(0)",
+          "expr": "count((uondr_agente_estado{estado=~\"bloqueado|necesita-decisión\"} unless on (chat) (uondr_agente_trabajando == 1)) or on (chat) (uondr_agente_pregunta == 1)) or vector(0)",
           "legendFormat": "",
           "refId": "A",
           "range": false,
