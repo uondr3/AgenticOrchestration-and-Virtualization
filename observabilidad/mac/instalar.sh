@@ -22,6 +22,9 @@ OBS_ZONA="${OBS_ZONA:-America/Merida}"
 # Nombres que se muestran en lugar de los roles. Solo en .env: el repo es público
 OBS_NOMBRE_REVIT="${OBS_NOMBRE_REVIT:-}"
 OBS_NOMBRE_MAX="${OBS_NOMBRE_MAX:-}"
+# Eventos de agentes: entorno de Orca de la estación Revit y repo de las bitácoras
+EVENTOS_ESTACION_REVIT="${EVENTOS_ESTACION_REVIT:-}"
+EVENTOS_REPO_REVIT="${EVENTOS_REPO_REVIT:-}"
 
 command -v brew >/dev/null || { echo "Se necesita Homebrew: https://brew.sh"; exit 1; }
 PREFIX="$(brew --prefix)"
@@ -69,6 +72,14 @@ respaldar "$ETC/prometheus.args"
     echo "        labels:"
     echo "          estacion: \"$etiqueta\""
   done
+  if [ -n "$EVENTOS_ESTACION_REVIT" ] && [ -n "$EVENTOS_REPO_REVIT" ]; then
+    echo ""
+    echo "  - job_name: agentes"
+    echo "    scrape_interval: 60s"
+    echo "    scrape_timeout: 10s"
+    echo "    static_configs:"
+    echo "      - targets: [\"127.0.0.1:9188\"]"
+  fi
 } > "$ETC/prometheus.yml"
 
 cat > "$ETC/prometheus.args" <<EOF
@@ -175,6 +186,37 @@ EOF2
   echo "    sin OBS_DISCORD_WEBHOOK válido en .env: alertas desactivadas"
   ;;
 esac
+
+echo "==> Eventos de agentes"
+PLIST="$HOME/Library/LaunchAgents/com.uondr.eventos.plist"
+launchctl bootout "gui/$(id -u)/com.uondr.eventos" 2>/dev/null || true
+if [ -n "$EVENTOS_ESTACION_REVIT" ] && [ -n "$EVENTOS_REPO_REVIT" ]; then
+  mkdir -p "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
+  # Exportador en 127.0.0.1:9188. Lee los chats por Orca y las bitácoras por gh; no abre nada hacia fuera
+  cat > "$PLIST" <<EOF3
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.uondr.eventos</string>
+  <key>ProgramArguments</key>
+  <array><string>/usr/bin/python3</string><string>$DIR/eventos/exportador.py</string></array>
+  <key>EnvironmentVariables</key>
+  <dict><key>PATH</key><string>$PREFIX/bin:/usr/local/bin:/usr/bin:/bin</string></dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>StandardOutPath</key><string>$HOME/Library/Logs/uondr-eventos.log</string>
+  <key>StandardErrorPath</key><string>$HOME/Library/Logs/uondr-eventos.log</string>
+</dict>
+</plist>
+EOF3
+  plutil -lint "$PLIST" >/dev/null
+  launchctl bootstrap "gui/$(id -u)" "$PLIST"
+  echo "    exportador de eventos activo en 127.0.0.1:9188 (registro en ~/Library/Logs/uondr-eventos.log)"
+else
+  rm -f "$PLIST"
+  echo "    sin EVENTOS_ESTACION_REVIT y EVENTOS_REPO_REVIT en .env: eventos desactivados"
+fi
 
 echo "==> Arrancando servicios"
 brew services restart prometheus

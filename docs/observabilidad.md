@@ -26,6 +26,7 @@ flowchart LR
 | windows_exporter 0.32.1 | Cada estación, como servicio | Publica las métricas del sistema, de la tarjeta de video y de los programas elegidos | 9182 |
 | Prometheus | Mac coordinadora | Pasa cada 15 s a recoger las métricas y guarda 90 días | 9090, solo local |
 | Grafana | Mac coordinadora | Tableros, alertas y marcas de eventos | 3000, solo local |
+| Exportador de eventos | Mac coordinadora, servicio de launchd `com.uondr.eventos` | Lee los chats de agente por Orca y las bitácoras por GitHub, y publica su estado | 9188, solo local |
 
 La Mac se duerme fuera del horario de trabajo. Como el equipo trabaja en el mismo horario, los huecos de noche no importan.
 
@@ -147,6 +148,7 @@ En Grafana: carpeta **UONDR** → **UONDR · Estaciones**, o directo en <http://
 | 06 · TARJETA DE VIDEO | Uso y memoria de la NVIDIA |
 | 07 · DISCO Y RED | Espacio libre por disco y tráfico de red |
 | 08 · FICHA TÉCNICA | Hardware de cada estación |
+| 09 · AGENTES | Chats de agente de la estación Revit: cuántos hay, cuántos trabajan, cuántos esperan al arquitecto o fallaron, el último resultado de cada uno y la bitácora de cada casa |
 
 Los títulos de sección van numerados y en mayúsculas, sin emojis. Las áreas apiladas se dibujan sin línea para que cada color corresponda a su programa.
 
@@ -253,15 +255,18 @@ Qué hace cada agente de la estación Revit, además del procesador y la memoria
 | Nivel | Qué | Estado |
 |---|---|---|
 | 1 · Bitácora y bloque RESULTADO | Con la skill `casa-revit` del repo de modelado, cada agente lleva `casas/<clave>/BITACORA.md`, la sube a GitHub y cierra cada bloque de trabajo con un bloque `RESULTADO` de seis líneas: casa y hora, estado, hecho, verificado, sin verificar y siguiente | ✅ 10-dic: skill instalada en el repo de modelado con el visto bueno del arquitecto, y lector en la Mac |
-| 2 · Estado por casa en Grafana | Archivo de métricas por casa que publica el exportador de la estación | Pendiente. Hoy el exportador no tiene activo ese colector y activarlo pide permiso de administrador |
-| 3 · Alertas a Discord | Casa bloqueada o esperando decisión por mucho tiempo, o una falla | Pendiente, depende del nivel 2 |
+| 2 · Estado por casa en Grafana | Exportador en la Mac (`observabilidad/mac/eventos/exportador.py`): cada minuto lee los chats por Orca y cada 5 minutos las bitácoras por GitHub. Prometheus lo recoge cada minuto y el tablero lo muestra en 09 · AGENTES | ✅ 10-dic. Se hizo desde la Mac, sin tocar la estación ni pedir permiso de administrador, y además ve si cada chat está trabajando |
+| 3 · Alertas a Discord | Casa bloqueada o esperando decisión por mucho tiempo, o una falla | Pendiente |
 
 Estados del bloque: `completo`, `bloqueado`, `necesita-decisión` y `falló`.
 
 ```bash
 python3 observabilidad/mac/eventos/eventos.py          # tabla: último RESULTADO de cada chat y bitácora de cada casa
-python3 observabilidad/mac/eventos/eventos.py --json   # lo mismo en JSON, base del nivel 2
+python3 observabilidad/mac/eventos/eventos.py --json   # lo mismo en JSON
+curl -s http://127.0.0.1:9188/metrics                 # lo que recoge Prometheus
 ```
+
+`instalar.sh` instala el exportador como servicio de launchd y agrega a Prometheus el trabajo `agentes`, solo si `.env` tiene `EVENTOS_ESTACION_REVIT` y `EVENTOS_REPO_REVIT`. Su registro está en `~/Library/Logs/uondr-eventos.log`. Las métricas llevan el título del chat y la clave de la casa. Se guardan solo en el Prometheus de la Mac, nunca en el repo.
 
 El lector toma el entorno de Orca y el repo de `observabilidad/mac/.env` (`EVENTOS_ESTACION_REVIT` y `EVENTOS_REPO_REVIT`). Lee la terminal de cada agente con `orca terminal read` y las bitácoras con `gh api`.
 
@@ -269,4 +274,4 @@ El lector toma el entorno de Orca y el repo de `observabilidad/mac/.env` (`EVENT
 
 | Paso | Qué |
 |---|---|
-| Eventos de agentes | A cargo del agente coordinador desde el 9-dic. Nivel 1 listo el 10-dic. Nivel 2: estado por casa en Grafana con un archivo de métricas que publica el exportador de la estación (hoy no tiene activo ese colector; activarlo pide permiso de administrador). Nivel 3: alertas a Discord |
+| Eventos de agentes | A cargo del agente coordinador desde el 9-dic. Niveles 1 y 2 listos el 10-dic. Falta el nivel 3: alertas a Discord cuando un chat esté bloqueado o esperando decisión por mucho tiempo, o falle |

@@ -56,6 +56,17 @@ Q = {
     "disco": 'windows_logical_disk_free_bytes{volume=~"[A-Z]:",%s} / windows_logical_disk_size_bytes{volume=~"[A-Z]:",%s}' % (EST, EST),
     "red_rx": 'sum by (estacion) (rate(windows_net_bytes_received_total{%s}[$__rate_interval]))' % EST,
     "ram_modulos": 'ohm_ram_bytes{sensor="Capacity",%s}' % EST,
+    # 09 · AGENTES: los publica observabilidad/mac/eventos/exportador.py en la Mac
+    "agentes": 'count(uondr_agente_info) or vector(0)',
+    "agentes_trabajando": 'sum(uondr_agente_trabajando) or vector(0)',
+    "agentes_esperan": 'count(uondr_agente_estado{estado=~"bloqueado|necesita-decisión"}) or vector(0)',
+    "agentes_fallas": 'count(uondr_agente_estado{estado="falló"}) or vector(0)',
+    "eventos_ok": 'uondr_eventos_lectura_ok',
+    "agentes_estado": 'uondr_agente_estado',
+    "agentes_ahora": 'sum by (chat) (uondr_agente_trabajando)',
+    "agentes_hace": 'max by (chat) (time() - uondr_agente_resultado_hora)',
+    "bitacora_hace": 'max by (casa) (time() - uondr_casa_bitacora_hora)',
+    "bitacora_falla": 'max by (casa) (uondr_casa_falla_reciente)',
     "red_tx": 'sum by (estacion) (rate(windows_net_bytes_sent_total{%s}[$__rate_interval]))' % EST,
 }
 
@@ -221,6 +232,87 @@ def modulos(x, y, w):
     }
 
 
+def indicador(titulo, expr, x, y, w, umbral=None, mapeos=None, descripcion=""):
+    """Un solo número, sin estaciones: para la sección 09 · AGENTES."""
+    return {
+        "type": "stat", "id": nid(), "title": titulo, "description": descripcion, "datasource": DS,
+        "gridPos": {"h": 4, "w": w, "x": x, "y": y},
+        "targets": [target(expr, "", instant=True)],
+        "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
+                    "colorMode": "background" if umbral or mapeos else "none",
+                    "graphMode": "none", "justifyMode": "center", "textMode": "value",
+                    "orientation": "vertical", "text": {"valueSize": 30}},
+        "fieldConfig": {"defaults": {"decimals": 0, "color": {"mode": "thresholds"},
+                                     "thresholds": umbral or {"mode": "absolute", "steps": [{"color": "text", "value": None}]},
+                                     "mappings": mapeos or [], "noValue": "Sin lectura"},
+                        "overrides": []},
+    }
+
+
+def texto_color(valores):
+    """Mapeos de texto con color para una columna de tabla."""
+    return [{"type": "value", "options": {k: {"text": t, "color": c, "index": i}
+                                          for i, (k, (t, c)) in enumerate(valores.items())}}]
+
+
+def columna(nombre, *propiedades):
+    return {"matcher": {"id": "byName", "options": nombre},
+            "properties": [{"id": k, "value": v} for k, v in propiedades]}
+
+
+def tabla_chats(x, y, w):
+    return {
+        "type": "table", "id": nid(), "title": "Chats de agente", "datasource": DS,
+        "description": "Un renglón por chat abierto. Estado del último bloque RESULTADO que escribió el agente "
+                       "(skill casa-revit). Se lee cada minuto por Orca, solo lectura",
+        "gridPos": {"h": 8, "w": w, "x": x, "y": y},
+        "targets": [dict(target(Q["agentes_estado"], "", "A", instant=True), format="table"),
+                    dict(target(Q["agentes_ahora"], "", "B", instant=True), format="table"),
+                    dict(target(Q["agentes_hace"], "", "C", instant=True), format="table")],
+        "transformations": [
+            {"id": "joinByField", "options": {"byField": "chat", "mode": "outer"}},
+            {"id": "filterFieldsByName", "options": {"include": {"pattern": "^(chat|casa|estado|Value #B|Value #C)$"}}},
+            {"id": "organize", "options": {
+                "indexByName": {"chat": 0, "casa": 1, "Value #B": 2, "estado": 3, "Value #C": 4},
+                "renameByName": {"chat": "Chat", "casa": "Casa", "Value #B": "Ahora", "estado": "Último resultado",
+                                 "Value #C": "Hace"}}},
+            {"id": "sortBy", "options": {"sort": [{"field": "Chat"}]}}],
+        "options": {"showHeader": True, "cellHeight": "sm"},
+        "fieldConfig": {"defaults": {"noValue": "—"}, "overrides": [
+            columna("Ahora", ("mappings", texto_color({"1": ("Trabajando", "text"), "0": ("Esperando", "text")})),
+                    ("custom.width", 110)),
+            columna("Último resultado", ("mappings", texto_color({
+                "completo": ("completo", BUENO), "necesita-decisión": ("necesita decisión", AVISO),
+                "bloqueado": ("bloqueado", CRITICO), "falló": ("falló", CRITICO), "sin bloque": ("sin bloque", "text")})),
+                    ("custom.cellOptions", {"type": "color-text"}), ("custom.width", 160)),
+            columna("Hace", ("unit", "s"), ("decimals", 0), ("custom.width", 90)),
+            columna("Casa", ("custom.width", 90))]},
+    }
+
+
+def tabla_bitacoras(x, y, w):
+    return {
+        "type": "table", "id": nid(), "title": "Bitácoras por casa", "datasource": DS,
+        "description": "casas/<clave>/BITACORA.md en el repo de modelado. Hace: tiempo desde su último commit. "
+                       "Se lee cada 5 minutos desde GitHub",
+        "gridPos": {"h": 7, "w": w, "x": x, "y": y},
+        "targets": [dict(target(Q["bitacora_hace"], "", "A", instant=True), format="table"),
+                    dict(target(Q["bitacora_falla"], "", "B", instant=True), format="table")],
+        "transformations": [
+            {"id": "joinByField", "options": {"byField": "casa", "mode": "outer"}},
+            {"id": "filterFieldsByName", "options": {"include": {"pattern": "^(casa|Value #A|Value #B)$"}}},
+            {"id": "organize", "options": {
+                "indexByName": {"casa": 0, "Value #A": 1, "Value #B": 2},
+                "renameByName": {"casa": "Casa", "Value #A": "Actualizada hace", "Value #B": "Último registro"}}},
+            {"id": "sortBy", "options": {"sort": [{"field": "Actualizada hace"}]}}],
+        "options": {"showHeader": True, "cellHeight": "sm"},
+        "fieldConfig": {"defaults": {"noValue": "—"}, "overrides": [
+            columna("Actualizada hace", ("unit", "s"), ("decimals", 0), ("custom.width", 150)),
+            columna("Último registro", ("mappings", texto_color({"0": ("sin falla", "text"), "1": ("falló", CRITICO)})),
+                    ("custom.cellOptions", {"type": "color-text"}))]},
+    }
+
+
 def construir():
     panels = []
     y = 0
@@ -336,6 +428,24 @@ def construir():
     ]
     y += 7
     panels += [ficha("Estación Revit", 0, y), ficha("Estación 3ds Max", 12, y)]
+    y += 14
+
+    panels.append(fila("09 · AGENTES · Estación Revit · Chats y bitácoras por casa", y)); y += 1
+    panels += [
+        indicador("Chats", Q["agentes"], 0, y, 4, descripcion="Chats de agente abiertos en la estación"),
+        indicador("Trabajando", Q["agentes_trabajando"], 4, y, 5, descripcion="Chats que están trabajando ahora"),
+        indicador("Esperan", Q["agentes_esperan"], 9, y, 5, umbral=umbrales((AVISO, 1)),
+                  descripcion="Esperan al arquitecto: chats cuyo último resultado dice bloqueado o necesita decisión"),
+        indicador("Fallaron", Q["agentes_fallas"], 14, y, 5, umbral=umbrales((CRITICO, 1)),
+                  descripcion="Chats cuyo último resultado dice falló"),
+        indicador("Lectura", Q["eventos_ok"], 19, y, 5, umbral=umbrales((BUENO, 1)),
+                  mapeos=[{"type": "value", "options": {"1": {"text": "Al día", "color": BUENO},
+                                                        "0": {"text": "Falló", "color": CRITICO}}}],
+                  descripcion="El exportador de la Mac pudo leer Orca y GitHub en su última vuelta"),
+    ]
+    y += 4
+    panels.append(tabla_chats(0, y, 24)); y += 8
+    panels.append(tabla_bitacoras(0, y, 24))
 
     return {
         "uid": "uondr-estaciones",
@@ -393,7 +503,7 @@ def con_nombres(tablero, nombres):
     for p in tablero["panels"]:
         if p["type"] in ("timeseries", "stat", "bargauge"):
             p["transformations"] = p.get("transformations", []) + renombrar
-        if p["type"] == "text":
+        if p["type"] in ("text", "row"):
             p["title"] = mostrar(p["title"])
         fc = p.get("fieldConfig", {})
         for o in fc.get("overrides", []):
