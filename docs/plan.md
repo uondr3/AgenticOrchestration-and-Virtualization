@@ -39,6 +39,8 @@
 | 2026-12-10 | El MCP de 3ds Max se queda en la línea 1.7: hoy en la 1.7.8. No se sube a la 2.0 | La 2.0 pide 3ds Max 2023 a 2027 y la estación usa 2021. La 1.7.8 solo cambia el lado de Python, así que se actualizó sin cerrar 3ds Max |
 | 2026-12-10 | Orca de la Mac se queda en la 1.4.291, sin actualizar por ahora. Las estaciones siguen en la 1.4.290 | Decisión del coordinador, para no perder tiempo. La Mac controla bien a las dos estaciones con esas versiones |
 | 2026-12-10 | El arquitecto de la estación Revit puede ver el tablero desde su PC, en solo lectura, con una liga que abre filtrada a su estación | Así ve en vivo a sus agentes. El filtro no es un candado: puede ver también la otra estación, y el coordinador lo aceptó así. Viaja solo por Tailscale Serve |
+| 2026-12-10 | Los eventos de agentes se quedan solo en la estación Revit. La arquitecta de la estación 3ds Max también puede abrir el tablero, sin regla en Tailscale | Decisión del coordinador: no es prioridad ahora |
+| 2026-12-10 | El plan de Tailscale se queda como está. El cambio de cuenta de GitHub espera el aviso de la empresa, y el segundo recorrido 3D espera a los arquitectos | Decisión del coordinador |
 
 ## Fases
 
