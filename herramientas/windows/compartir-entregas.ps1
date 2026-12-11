@@ -2,25 +2,28 @@
 # Sustituye el envío suelto por Taildrop. La carpeta y su recurso compartido ya existen; este script:
 #   - crea la cuenta local "uondr-entregas", con contraseña, sin grupos (no puede iniciar sesión en la PC)
 #     y oculta de la pantalla de inicio. El usuario del arquitecto no cambia;
-#   - le da permiso de modificar solo en C:\UONDR-entregas-eric;
+#   - le da permiso de modificar solo en la carpeta de entregas;
 #   - en el recurso compartido quita "Everyone", da acceso de cambio solo a esa cuenta y activa el cifrado;
 #   - abre el puerto 445 solo para la red de Tailscale (100.64.0.0/10) y solo en su adaptador.
 # Uso, una fase a la vez:
-#   .\compartir-entregas.ps1 -Fase Revisar    # muestra el estado actual y lo que haría; no cambia nada
-#   .\compartir-entregas.ps1 -Fase Aplicar    # como administrador; pide la contraseña nueva con texto oculto
-#   .\compartir-entregas.ps1 -Fase Deshacer   # como administrador; vuelve todo como estaba antes de Aplicar
+#   .\compartir-entregas.ps1 -Fase Revisar  -Carpeta <ruta> -Recurso <nombre>   # estado y plan; no cambia nada
+#   .\compartir-entregas.ps1 -Fase Aplicar  -Carpeta <ruta> -Recurso <nombre>   # como administrador; pide la contraseña
+#   .\compartir-entregas.ps1 -Fase Deshacer -Carpeta <ruta> -Recurso <nombre>   # como administrador; vuelve todo atrás
+# La ruta y el nombre reales del recurso compartido viven en privado/, no en el repo.
 # La contraseña la escribe el arquitecto en la ventana; no se guarda en ningún archivo ni sale de la PC.
 # El resultado queda en C:\ProgramData\UONDR-obs\compartir-entregas.log
 param(
     [Parameter(Mandatory = $true)]
     [ValidateSet("Revisar", "Aplicar", "Deshacer")]
-    [string]$Fase
+    [string]$Fase,
+    [Parameter(Mandatory = $true)] [string]$Carpeta,
+    [Parameter(Mandatory = $true)] [string]$Recurso
 )
 $ErrorActionPreference = "Stop"
 
 $cuenta = "uondr-entregas"
-$carpeta = "C:\UONDR-entregas-eric"
-$recurso = "UONDR-entregas-eric"
+$carpeta = $Carpeta
+$recurso = $Recurso
 $regla = "UONDR entregas - SMB solo Tailscale"
 $redTailscale = "100.64.0.0/10"
 $ocultas = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\SpecialAccounts\UserList"
