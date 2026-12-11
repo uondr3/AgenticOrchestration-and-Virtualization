@@ -41,6 +41,7 @@
 | 2026-12-10 | El arquitecto de la estación Revit puede ver el tablero desde su PC, en solo lectura, con una liga que abre filtrada a su estación | Así ve en vivo a sus agentes. El filtro no es un candado: puede ver también la otra estación, y el coordinador lo aceptó así. Viaja solo por Tailscale Serve |
 | 2026-12-10 | Los eventos de agentes se quedan solo en la estación Revit. La arquitecta de la estación 3ds Max también puede abrir el tablero, sin regla en Tailscale | Decisión del coordinador: no es prioridad ahora |
 | 2026-12-10 | El plan de Tailscale se queda como está. El cambio de cuenta de GitHub espera el aviso de la empresa, y el segundo recorrido 3D espera a los arquitectos | Decisión del coordinador |
+| 2026-12-11 | Entregas de la estación Revit por su carpeta compartida, montada en la Mac como la de la estación 3ds Max. Taildrop ya no se usa | Usa la cuenta del arquitecto, que ya tiene contraseña: así queda una sola cuenta en su PC. El acceso es solo para esa cuenta, con cifrado y solo por Tailscale |
 
 ## Fases
 
