@@ -5,8 +5,8 @@
 **Orquestación de agentes de IA entre las estaciones de trabajo de arquitectura de UONDR**
 
 ![Estado](https://img.shields.io/badge/estado-en%20construcci%C3%B3n-f59e0b?style=for-the-badge&logo=hammer&logoColor=white)
-![Fase](https://img.shields.io/badge/fase-validaci%C3%B3n%20completa-22c55e?style=for-the-badge&logo=target&logoColor=white)
-![Pruebas](https://img.shields.io/badge/pruebas-5%20de%207-22c55e?style=for-the-badge&logo=checkmarx&logoColor=white)
+![Fase](https://img.shields.io/badge/fase-validaci%C3%B3n%20y%20observabilidad%20completas-22c55e?style=for-the-badge&logo=target&logoColor=white)
+![Pruebas](https://img.shields.io/badge/pruebas-7%20de%207-22c55e?style=for-the-badge&logo=checkmarx&logoColor=white)
 
 ![Claude Code](https://img.shields.io/badge/Claude%20Code-D97757?style=flat-square&logo=claude&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-111827?style=flat-square&logo=modelcontextprotocol&logoColor=white)
@@ -39,11 +39,13 @@ flowchart LR
         COORD["🤖 Agente coordinador<br/>Claude Code + Orca"]
         PROM["📊 Prometheus"]
         GRAF["📈 Grafana"]
+        EV["📡 Eventos de agentes"]
     end
     subgraph REVIT["🏗️ Estación Revit"]
         AR["🤖 Agentes<br/>un chat por casa"]
         RV["Revit × N<br/>una casa por Revit"]
         WE1["windows_exporter"]
+        SMB1[("📁 Carpeta de entregas")]
     end
     subgraph MAX["🎨 Estación 3ds Max"]
         AM["🤖 Agente"]
@@ -56,6 +58,9 @@ flowchart LR
     AR -- "rvt-mcp" --> RV
     AM --> BAKE
     SMB -- "entregas" --> MAC
+    SMB1 -- "entregas" --> MAC
+    EV -- "Orca: estado de cada chat" --> AR
+    PROM -- "cada 2 s" --> EV
     PROM -- "cada 15 s" --> WE1
     PROM -- "cada 15 s" --> WE2
     GRAF --> PROM
@@ -68,9 +73,9 @@ Todo viaja por **Tailscale**, la red privada que une las tres máquinas.
 | 🛣️ Red | Tailscale | Nombres y direcciones fijas, cifrado, funciona dentro y fuera de la oficina |
 | 📨 Orquestación | Orca | La Mac lanza agentes en las estaciones, les manda tareas y recibe sus reportes |
 | 🤖 Ejecución | Claude Code + rvt-mcp / scripts de 3ds Max | Los agentes trabajan en Revit y 3ds Max |
-| 📦 Archivos | Carpeta compartida de Windows | Las entregas grandes llegan a la Mac |
-| 📈 Observabilidad | Prometheus + Grafana + windows_exporter | Historial de procesador, RAM, disco, tarjeta de video y consumo por programa |
-| 🔔 Avisos | Discord | Alertas de Grafana y avisos del agente coordinador en un canal. Lun–vie 9–18 h, sáb 9–13 h |
+| 📦 Archivos | Carpeta compartida de Windows en cada estación | Las entregas llegan a la Mac por SMB cifrado, solo por Tailscale y con huella SHA-256 |
+| 📈 Observabilidad | Prometheus + Grafana + windows_exporter | Historial de procesador, RAM, disco, tarjeta de video y consumo por programa. Estado de cada chat de agente de la estación Revit, casi en vivo |
+| 🔔 Avisos | Discord | Alertas de Grafana de estaciones y de agentes, y avisos del agente coordinador en un canal. Lun–vie 9–18 h, sáb 9–13 h |
 
 ## 🗺️ Estado
 
@@ -84,6 +89,7 @@ Todo viaja por **Tailscale**, la red privada que une las tres máquinas.
 | P6 🖥️ Bake en otra PC | ¿La cadena corre en otra estación y qué licencias pide? | ✅ |
 | P7 📦 Entrega sin WhatsApp | ¿La entrega llega y se valida sola? | ✅ v12: 1.38 GB en 55 s, huella y validador correctos |
 | 📈 Observabilidad | ¿Vemos el historial de recursos de cada estación? | ✅ Tablero UONDR con ficha técnica y agentes casi en vivo. Alertas y avisos por Discord |
+| 📦 Entregas | ¿Las dos estaciones entregan a la Mac por un canal fijo? | ✅ Carpeta compartida en las dos, cifrada y solo por Tailscale (11-dic) |
 
 Detalle en [tracking/hitos.md](tracking/hitos.md) y [tracking/ejecuciones.md](tracking/ejecuciones.md).
 
@@ -92,8 +98,9 @@ Detalle en [tracking/hitos.md](tracking/hitos.md) y [tracking/ejecuciones.md](tr
 | Carpeta | Qué hay |
 |---|---|
 | [`docs/`](docs) | Plan general, pruebas, observabilidad y reglas para los agentes |
-| [`docs/agentes/`](docs/agentes) | Instrucciones para los agentes: reglas de la estación Revit y canales del recorrido 3D |
-| [`observabilidad/`](observabilidad) | Scripts y configuración de Prometheus, Grafana y windows_exporter |
+| [`docs/agentes/`](docs/agentes) | Instrucciones para los agentes: reglas de la estación Revit y de la estación 3ds Max, y canales del recorrido 3D |
+| [`observabilidad/`](observabilidad) | Scripts y configuración de Prometheus, Grafana, windows_exporter, eventos de agentes y avisos por Discord |
+| [`herramientas/windows/`](herramientas/windows) | Scripts que se corren en las estaciones: Orca, rvt-mcp, plugins glTF y carpeta de entregas |
 | [`tracking/`](tracking) | Hitos y bitácora de ejecuciones |
 
 > [!NOTE]

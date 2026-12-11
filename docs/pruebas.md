@@ -15,7 +15,7 @@ Cada prueba responde una pregunta de sí o no. Los resultados se registran en [.
 ## Cómo se hizo cada una
 
 ### P1 · Red
-Tailscale en las tres máquinas, una sola cuenta, nombres de máquina fijos y caducidad de llave desactivada en las estaciones. Una carpeta compartida de Windows en la estación 3ds Max, montada en la Mac con `smb://<estación>`.
+Tailscale en las tres máquinas, una sola cuenta, nombres de máquina fijos y caducidad de llave desactivada en las estaciones. Una carpeta compartida de Windows en la estación 3ds Max, montada en la Mac con `smb://<estación>`. Desde el 2026-12-11 la estación Revit tiene la suya, cifrada y solo para la cuenta del arquitecto.
 
 ### P2 · Orca entre máquinas
 En cada estación: Settings → Remote Orca Servers → *Compartir este equipo*, con la dirección de Tailscale. En la Mac: `orca environment add --name <estación> --pairing-code "<enlace>"`. El enlace funciona como contraseña y no se publica.
@@ -77,7 +77,7 @@ El agente hornea la zona más corta tres veces: normal, con prioridad baja, y co
 
 ### P6 · Bake en otra PC
 Inventario del 2026-11-20, solo lectura: la estación Revit **ya tiene** 3ds Max 2021.3.17 (la misma versión de la cadena), Corona 9 Hotfix 1 y Forest Pack Pro 6.3.1. Falta el resto de la cadena: exportador glTF de Khronos, `fopenexr`, Python con su entorno, el MCP de 3ds Max y una carpeta de entregas. Falta también saber qué licencia toma cada programa al hornear en las dos estaciones a la vez. Antes de comprar: confirmar que la licencia permite activar 3ds Max 2021, la versión de la cadena, y qué licencia de Corona usa `3dsmaxbatch`.
-**RAM, medido el 2026-11-20:** un horneado de la casa pide de 26 a 32 GB, y la estación Revit tiene 32 GB desde el 2026-11-19. Ahí no cabe un horneado de ese tamaño, ni siquiera con Revit cerrado. Antes de comprar licencias se decide si la estación Revit vuelve a 64 GB o si solo hornea escenas más ligeras.
+**RAM, medido el 2026-11-20:** un horneado de la casa pide de 26 a 32 GB, y la estación Revit tiene 32 GB desde el 2026-11-19. Ahí no cabe un horneado de ese tamaño, ni siquiera con Revit cerrado. Antes de comprar licencias se decide si la estación Revit vuelve a 64 GB o si solo hornea escenas más ligeras. **Actualización 2026-11-25:** no hace falta comprar licencias, ninguna bloqueó; la RAM se decide después.
 
 **Inventario del 2026-11-25:** los plugins glTF de la estación Revit eran la 2.0.1, anterior a la de la cadena. Se actualizaron ese mismo día a la 2.0.2, con respaldo de los anteriores y la misma huella SHA-256 que en la estación 3ds Max. Faltan el entorno de Python, el validador y la biblioteca de texturas. Con tres Revit abiertos quedan unos 9 GB libres: la prueba de horneado se hace con Revit cerrado.
 
@@ -134,7 +134,7 @@ Con Revit abierto, la estación Revit no carga la escena de la primera casa dent
 
 **Pasa:** la cadena corre en la estación Revit, el resultado es equivalente y ninguna licencia bloquea. **Con una reserva:** con 32 GB hornea sin margen, 16 % más lento y solo con Revit y 3ds Max cerrados. No sirve para hornear mientras el arquitecto trabaja ni para dejarla sola. Para usarla como máquina de horneado hace falta más RAM; tiene dos ranuras libres.
 
-Se monta 3ds Max 2021, Corona 9 y Forest Pack con las mismas rutas en otra estación y se hornea la misma zona. Mientras corre se revisa qué licencia toma cada programa.
+**Cómo se planeó:** montar 3ds Max 2021, Corona 9 y Forest Pack con las mismas rutas en otra estación, hornear la misma zona y revisar qué licencia toma cada programa mientras corre.
 
 ### P7 · Entrega sin WhatsApp
 El agente de la Mac le escribe al chat del agente de la estación 3ds Max con `orca orchestration send --on <estación> --to <term_…>`, y la respuesta vuelve con `orca orchestration reply`. Los archivos viajan por la carpeta compartida, en `para-estacion/` y `para-mac/`, con su huella SHA-256 en el mensaje.

@@ -77,7 +77,7 @@ Los arquitectos aprobaron cambios en sus proyectos, **siempre con medidas preven
 
 Forma de operar desde la Mac:
 
-- **Comandos:** terminal de PowerShell abierta con `orca terminal create --environment <estación>`. Se cierra al terminar con `orca terminal close`.
+- **Comandos:** terminal de PowerShell abierta con `orca terminal create --environment <estación> --worktree id:<identidad de orca worktree list> --shell powershell.exe`. Se cierra al terminar con `orca terminal close`. Los comandos largos se mandan como `-EncodedCommand` armado en la Mac: una línea muy larga se traba en la terminal remota.
 - **Scripts:** se publican primero en el repo, se descargan en la estación desde `raw.githubusercontent.com` y se verifica su SHA-256 antes de correrlos.
 - **Permiso de administrador:** `Start-Process powershell -Verb RunAs`. El arquitecto acepta la ventana de Windows, y el resultado se escribe en `C:\ProgramData\UONDR-obs\*.log`.
 - **Tareas para agentes:** `orca orchestration worker-start --on <estación> --worktree <identidad del proyecto existente>`. En áreas de trabajo nuevas la tarea no llega en Windows.
@@ -85,6 +85,8 @@ Forma de operar desde la Mac:
 - **Emparejamiento en un solo sentido:** la Mac entra al Orca de las estaciones. Las PCs de los arquitectos no se emparejan con el Orca de la Mac.
 - **Correo a un agente de una estación:** `orca orchestration send --on <estación> --to <term_…>`. Después se lee su pantalla y se escribe una sola línea en su chat para que revise su bandeja. La respuesta no despierta a quien envió, así que se vigila su bandeja con `orca orchestration inbox`.
 - **Archivos de texto con acentos:** los `.ps1` se guardan con BOM UTF-8 para PowerShell 5.1.
+- **Archivos entre máquinas:** por la carpeta compartida de cada estación (`para-mac` y `para-estacion`), montada en la Mac por SMB sobre Tailscale, cifrada y solo con la cuenta del arquitecto. Cada archivo lleva su huella SHA-256. Taildrop ya no se usa (2026-12-11).
+- **Versiones fijas:** Orca 1.4.290 en las estaciones y 1.4.291 en la Mac, rvt-mcp 2.5.3, MCP de 3ds Max en la línea 1.7. Se cambian solo por decisión del coordinador y con el script del repo.
 
 ## Observabilidad
 
@@ -105,6 +107,8 @@ Forma de operar desde la Mac:
 
 - La ficha técnica del tablero se actualiza cuando cambia el hardware, con `observabilidad/windows/ficha-tecnica.ps1`.
 - Configuración local en `observabilidad/mac/.env`. Después de cambiarla se vuelve a correr `observabilidad/mac/instalar.sh`.
+- Eventos de agentes, solo de la estación Revit: exportador de launchd en `127.0.0.1:9188`, sección `09 · AGENTES` y 4 alertas a Discord. Orca entrega solo la pantalla visible de cada chat.
+- El arquitecto de la estación Revit ve el tablero en solo lectura por Tailscale Serve. Nunca con Funnel.
 
 ## Secretos
 

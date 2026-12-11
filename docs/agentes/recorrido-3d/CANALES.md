@@ -95,6 +95,8 @@ ls /Volumes/UONDR-entregas
 
 Si las subcarpetas no existen, el agente de la Mac las crea.
 
+**Estación Revit**, desde el 2026-12-11: tiene su propia carpeta con las mismas subcarpetas y el mismo protocolo. Se monta con `open "smb://<estación Revit>/<recurso>"`. El recurso exige cifrado, solo acepta la cuenta del arquitecto y solo se alcanza por Tailscale. Taildrop ya no se usa.
+
 ### Protocolo
 
 | Paso | Quién | Qué |

@@ -18,7 +18,7 @@
 | 2026-11-12 | Orquestación: Orca con servidores remotos | La Mac lanza agentes en las estaciones y recibe sus reportes |
 | 2026-11-12 | Entregas por carpeta compartida de Windows sobre Tailscale | 1.3 GB en 39 s, con reanudación |
 | 2026-11-12 | **Un agente por Revit, una casa por Revit** | Cada Revit acepta una sola conexión de agente |
-| 2026-11-12 | rvt-mcp 1.2.2 en la estación Revit | Desde la 1.1.0 distingue varios Revit del mismo año |
+| 2026-11-12 | rvt-mcp 1.2.2 en la estación Revit (reemplazada el 10-dic por la 2.5.3) | Desde la 1.1.0 distingue varios Revit del mismo año |
 | 2026-11-13 | Observabilidad: Prometheus + Grafana en la Mac coordinadora | El equipo trabaja en el mismo horario; historial central y tableros propios |
 | 2026-11-13 | Repo público en `uondr3` | Documentación compartida y trazabilidad |
 | 2026-11-14 | Notificaciones por Discord en lugar de Gmail: webhook a un canal, para Grafana y para el agente coordinador | Decisión del coordinador. El webhook solo puede publicar en su canal |
@@ -32,7 +32,7 @@
 | 2026-11-25 | En la estación Revit, la carpeta de código del agente del segundo recorrido es un clon del repo de la cadena, sin sincronización intermedia | Evita que el repo y la carpeta de trabajo se separen, como pasa con la primera casa |
 | 2026-11-25 | Repartir por zonas los horneados de una entrega entre las dos estaciones queda como idea validada, sin ponerla en marcha todavía | Las dos estaciones ya hornean con resultado equivalente (P6). Faltaría llevar la escena y las texturas completas a la estación Revit, que con 32 GB solo hornea con Revit y 3ds Max cerrados |
 | 2026-11-25 | El trabajo queda en pausa hasta nueva indicación. La RAM de la estación Revit se decide después | Los arquitectos tienen que terminar su parte de los dos recorridos antes de seguir |
-| 2026-12-04 | Orca se actualiza a una versión fija, la misma en las tres máquinas, con el instalador oficial comprobado por huella y firma. En las estaciones lo hace un script del repo, primero en una sola como prueba y con los agentes quietos | Elegir la versión evita mezclar versiones. El script no depende del actualizador de la versión vieja, que en Windows podía dejar Orca en una carpeta temporal (corregido en la 1.4.288) |
+| 2026-12-04 | Orca se actualiza a una versión fija, la misma en las tres máquinas (desde el 10-dic: 1.4.290 en las estaciones y 1.4.291 en la Mac), con el instalador oficial comprobado por huella y firma. En las estaciones lo hace un script del repo, primero en una sola como prueba y con los agentes quietos | Elegir la versión evita mezclar versiones. El script no depende del actualizador de la versión vieja, que en Windows podía dejar Orca en una carpeta temporal (corregido en la 1.4.288) |
 | 2026-12-09 | El conector de Revit pasa de la 1.2.2 a la 2.5.3 el 10-dic en la mañana, ejecutado por el agente coordinador con un script del repo: respaldo completo, prueba del instalador sin cambios, instalación sin tocar la configuración de los clientes, huella idéntica de una copia antes y después, y vuelta atrás al respaldo si algo falla dos veces | Avisa cuando una ventana bloquea a Revit, consulta la API real y da mejores errores. La prueba sobre copia cubre el cambio de compilador de los módulos guardados |
 | 2026-12-09 | Los eventos de agentes (fase 5 de observabilidad) quedan a cargo del agente coordinador. Orden: bitácora por casa y bloque de resultado, después estado por casa en Grafana y al final alertas a Discord | El coordinador es dueño de la observabilidad. La propuesta inicial la hizo el agente del repo de producto |
 | 2026-12-09 | Las estaciones se quedan en la versión de Orca que tienen. El 10-dic solo se actualiza la Mac, antes de la ventana del conector, y se prueba el canal con las estaciones | Decisión del coordinador. Una Mac más nueva ya controló bien a una estación más vieja (5-dic) |
@@ -49,9 +49,20 @@
 |---|---|---|
 | 1. Diagnóstico | Flujo actual, MCPs, licencias, virtualización | ✅ |
 | 2. Validación | Pruebas P1 a P7 ([pruebas.md](pruebas.md)) | ✅ 7 de 7. P6 pasa sin margen de memoria en la estación Revit |
-| 3. Documentación para agentes | Reglas en los proyectos de cada estación ([agentes/](agentes)) | ✅ Reglas en las dos estaciones · guía de canales del recorrido 3D |
-| 4. Coordinación y piloto | Trabajo real con varias casas y entregas automáticas | ⏸️ Las dos estaciones listas para hornear. En pausa hasta que los arquitectos terminen su parte |
-| 5. Observabilidad | Prometheus + Grafana ([observabilidad.md](observabilidad.md)) | 🟡 Tablero y alertas por Discord listos, faltan los eventos de agentes |
+| 3. Documentación para agentes | Reglas en los proyectos de cada estación ([agentes/](agentes)) | ✅ Reglas en las dos estaciones (3ds Max: `CLAUDE.md` → `AGENTS.md` → `ORQUESTACION.md`, 10-dic) · skill `casa-revit` en la estación Revit · guía de canales del recorrido 3D |
+| 4. Coordinación y piloto | Trabajo real con varias casas y entregas automáticas | ⏸️ Las dos estaciones listas para hornear y entregan por carpeta compartida (11-dic). El segundo recorrido 3D espera a los arquitectos |
+| 5. Observabilidad | Prometheus + Grafana ([observabilidad.md](observabilidad.md)) | ✅ Tablero, alertas por Discord y eventos de agentes de la estación Revit, niveles 1 a 3 (10-dic) |
+
+## Pendientes
+
+| Tema | Estado |
+|---|---|
+| Cambio de cuenta de GitHub | ⏸️ Hasta que avise la empresa |
+| Plan de Tailscale | ✅ Se queda como está (10-dic) |
+| Segundo recorrido 3D y el proyecto nuevo de recorrido | ⏸️ Esperan a los arquitectos |
+| RAM de la estación Revit | ⏸️ Se decide después |
+| Eventos de agentes en la estación 3ds Max | ⏸️ Por ahora solo en la estación Revit (10-dic) |
+| Agentes de la estación Revit entregan por la carpeta compartida en lugar de Taildrop | 🟡 Falta avisarles; lo decide el coordinador |
 
 ## Medidas preventivas que siempre se mantienen
 

@@ -3,8 +3,8 @@
 # Uso, desde PowerShell normal:
 #   .\actualizar-orca.ps1             # prepara: descarga y comprueba, no instala
 #   .\actualizar-orca.ps1 -Instalar   # prepara y deja la instalación corriendo fuera de Orca
-# La instalación cierra Orca, instala en silencio y lo vuelve a abrir. Las terminales abiertas
-# en Orca se cierran; las conversaciones de los agentes quedan guardadas.
+# La instalación cierra Orca, instala en silencio y lo vuelve a abrir. Las terminales y los
+# agentes siguen en su sesión: el proceso de las terminales no se reinicia (comprobado el 4-dic).
 # No usa el actualizador interno de Orca ni fija la carpeta: el instalador toma la carpeta
 # registrada en Windows, y al final se comprueba que Orca no quedó en una carpeta temporal.
 # El resultado queda en C:\ProgramData\UONDR-obs\actualizar-orca.log

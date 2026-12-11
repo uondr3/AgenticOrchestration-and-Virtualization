@@ -15,16 +15,18 @@ flowchart LR
     subgraph MAC["💻 Mac coordinadora"]
         PROM["📊 Prometheus :9090<br/>recoge cada 15 s<br/>guarda 90 días"]
         GRAF["📈 Grafana :3000<br/>tableros y alertas"]
+        EV["📡 Exportador de eventos :9188<br/>chats por Orca · bitácoras por GitHub"]
     end
     PROM -- "Tailscale" --> WE1
     PROM -- "Tailscale" --> WE2
+    PROM -- "cada 2 s" --> EV
     GRAF --> PROM
 ```
 
 | Pieza | Dónde | Qué hace | Puerto |
 |---|---|---|---|
 | windows_exporter 0.32.1 | Cada estación, como servicio | Publica las métricas del sistema, de la tarjeta de video y de los programas elegidos | 9182 |
-| Prometheus | Mac coordinadora | Pasa cada 15 s a recoger las métricas y guarda 90 días | 9090, solo local |
+| Prometheus | Mac coordinadora | Pasa cada 15 s por las estaciones y cada 2 s por los eventos de agentes, y guarda 90 días | 9090, solo local |
 | Grafana | Mac coordinadora | Tableros, alertas y marcas de eventos | 3000, solo local |
 | Exportador de eventos | Mac coordinadora, servicio de launchd `com.uondr.eventos` | Lee los chats de agente por Orca y las bitácoras por GitHub, y publica su estado | 9188, solo local |
 
@@ -98,6 +100,8 @@ Grafana queda en <http://127.0.0.1:3000>. El primer inicio pide cambiar la contr
 | windows_exporter, estación 3ds Max | 0.32.1 | ✅ |
 | OhmGraphite + PawnIO, estación 3ds Max | 0.38.0 + 2.2.0 | ✅ Temperatura del procesador |
 | OhmGraphite + PawnIO, estación Revit | 0.38.0 + 2.2.0 | ✅ Temperatura del procesador |
+| Exportador de eventos de agentes | — | ✅ En la Mac desde 2026-12-10, solo para la estación Revit |
+| Tablero por Tailscale Serve | — | ✅ La estación Revit lo ve en solo lectura desde 2026-12-10 |
 
 ### Temperatura del procesador
 
@@ -235,7 +239,7 @@ OBS_HORA_FIN_SABADO="13:00"
 
 Prometheus guarda datos todo el tiempo que la Mac y la estación estén encendidas. El horario solo silencia los avisos, no la recolección.
 
-y volver a correr `observabilidad/mac/instalar.sh`. La URL funciona como contraseña: no se publica ni se copia al chat. Si se filtra, se borra el webhook en Discord y se crea otro. Las reglas están en `observabilidad/mac/grafana/provisioning/alerting/reglas.yml`.
+Después de cambiar `.env` se vuelve a correr `observabilidad/mac/instalar.sh`. La URL funciona como contraseña: no se publica ni se copia al chat. Si se filtra, se borra el webhook en Discord y se crea otro. Las reglas están en `observabilidad/mac/grafana/provisioning/alerting/reglas.yml`.
 
 ## Nombres de las estaciones
 
@@ -303,3 +307,4 @@ Un cambio en un chat llega al tablero en unos 3 a 8 s. Medido el 10-dic: de Orca
 | Paso | Qué |
 |---|---|
 | Eventos de agentes | A cargo del agente coordinador desde el 9-dic. Los tres niveles quedaron listos el 10-dic. Falta ajustar los tiempos de las alertas según cómo se use |
+| Estación 3ds Max | Sin eventos de agentes por ahora (decisión del 10-dic). Puede abrir el tablero |
