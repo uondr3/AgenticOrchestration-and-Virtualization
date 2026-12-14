@@ -15,6 +15,9 @@ Casi en vivo:
     no perderlo si el servicio se reinicia.
   - Cada 20 s revisa el último commit de casas/ en GitHub y solo vuelve a leer
     las bitácoras cuando cambió.
+  - Cada 5 min, para las casas del método nuevo que lista privado/casas.json:
+    fecha de inicio y días trabajados (días con commits en scripts/<clave>,
+    más los días anotados a mano que git no tiene).
 
 Publica todo en http://127.0.0.1:9188/metrics, solo dentro de la Mac. La
 estación no manda nada: la Mac pasa a leer.
@@ -43,6 +46,8 @@ RESPALDO_BLOQUE = 300   # s: relee la pantalla aunque nada haya cambiado
 RELECTURA_TRABAJANDO = 20  # s entre lecturas de pantalla de un chat que trabaja
 ESPERA_RELECTURA = 15   # s entre lecturas de un chat quieto cuya pantalla cambió (alguien escribe)
 GUARDADOS = Path.home() / "Library" / "Application Support" / "uondr-eventos" / "bloques.json"
+CASAS = Path(__file__).resolve().parents[3] / "privado" / "casas.json"   # privado: nunca va al repo
+CADA_CASAS = 300        # s: inicio y días trabajados de cada casa
 GRACIA = 30             # s sin poder leer Orca antes de marcar la lectura como caída
 LECTURAS_A_LA_VEZ = 3
 ESTACION = "Estación Revit"   # rol; el tablero instalado lo cambia por el nombre del .env
@@ -54,6 +59,7 @@ _candado = threading.Lock()
 _turnos = threading.Semaphore(LECTURAS_A_LA_VEZ)
 _chats = {}          # handle -> estado del chat
 _bitacoras = []      # filas de eventos.bitacoras()
+_casas = []          # {clave, nombre, inicio (unix), dias}
 _estado = {"lista_ok": 0.0, "lista_seg": 0.0, "bitacoras_ok": True, "sha": None}
 _texto = "# sin lectura todavía\n"
 
@@ -205,6 +211,58 @@ def bucle_bitacoras(repo, zona):
         time.sleep(CADA_COMMIT)
 
 
+# ---------- casas del método nuevo: inicio y días trabajados ----------
+
+def dias_con_commits(repo, carpeta, desde_iso, zona):
+    """Días locales (AAAA-MM-DD) con algún commit en la carpeta desde la fecha dada. None si falla."""
+    dias, pagina = set(), 1
+    while pagina <= 20:
+        lote = eventos.gh_json(f"repos/{repo}/commits?path={carpeta}&since={desde_iso}&per_page=100&page={pagina}")
+        if lote is None:
+            return None
+        for c in lote:
+            fecha = c.get("commit", {}).get("committer", {}).get("date")
+            if fecha:
+                dias.add(eventos.hora_local(fecha, zona)[:10])
+        if len(lote) < 100:
+            return dias
+        pagina += 1
+    return dias
+
+
+def leer_casas(repo, zona):
+    lista = json.loads(CASAS.read_text(encoding="utf-8")).get("casas", [])
+    filas = []
+    for c in lista:
+        inicio = datetime.strptime(c["inicio"], "%Y-%m-%d %H:%M").replace(tzinfo=zona)
+        desde = inicio.astimezone(ZoneInfo("UTC")).strftime("%Y-%m-%dT%H:%M:%SZ")
+        dias = set(c.get("dias_extra", []))
+        for carpeta in c.get("carpetas", [f"scripts/{c['clave']}"]):
+            encontrados = dias_con_commits(repo, carpeta, desde, zona)
+            if encontrados is None:
+                return None
+            dias |= encontrados
+        primero = inicio.strftime("%Y-%m-%d")
+        filas.append({"clave": c["clave"], "nombre": c.get("nombre", c["clave"]),
+                      "inicio": inicio.timestamp(), "dias": len({d for d in dias if d >= primero})})
+    return filas
+
+
+def bucle_casas(repo, zona):
+    global _casas
+    while True:
+        try:
+            if CASAS.exists():
+                filas = leer_casas(repo, zona)
+                if filas is not None:
+                    with _candado:
+                        _casas = filas
+        except Exception as ex:  # noqa: BLE001
+            registrar(f"error casas {ex}")
+        publicar(zona)
+        time.sleep(CADA_CASAS)
+
+
 # ---------- texto para Prometheus ----------
 
 def publicar(zona):
@@ -218,6 +276,9 @@ def publicar(zona):
         "# HELP uondr_casa_bitacora_hora Hora (unix) del último commit de la bitácora de la casa.",
         "# HELP uondr_casa_falla_reciente 1 si la fila más reciente del registro de la bitácora dice falló.",
         "# HELP uondr_eventos_lectura_hora Hora (unix) de la última lectura buena de Orca.",
+        "# HELP uondr_casa_inicio_hora Hora (unix) en que empezó la casa (privado/casas.json).",
+        "# HELP uondr_casa_dias_trabajados Días con trabajo en la casa desde su inicio.",
+        "# HELP uondr_casa_dias_desde_inicio Días de calendario desde el día de inicio (0 el mismo día).",
     ]
     with _candado:
         for chat in _chats.values():
@@ -239,6 +300,13 @@ def publicar(zona):
             if hora:
                 lineas.append(f"uondr_casa_bitacora_hora{etiquetas(**base)} {hora:.0f}")
             lineas.append(f"uondr_casa_falla_reciente{etiquetas(**base)} {falla_reciente(b['registro'])}")
+        for c in _casas:
+            base = dict(estacion=ESTACION, casa=c["clave"], nombre=c["nombre"])
+            lineas.append(f"uondr_casa_inicio_hora{etiquetas(**base)} {c['inicio']:.0f}")
+            lineas.append(f"uondr_casa_dias_trabajados{etiquetas(**base)} {c['dias']}")
+            hoy = datetime.now(zona).date()
+            desde = (hoy - datetime.fromtimestamp(c["inicio"], zona).date()).days
+            lineas.append(f"uondr_casa_dias_desde_inicio{etiquetas(**base)} {desde}")
         ok = time.time() - _estado["lista_ok"] < GRACIA and _estado["bitacoras_ok"]
         lineas += [f"uondr_eventos_lectura_ok {1 if ok else 0}",
                    f"uondr_eventos_lectura_hora {_estado['lista_ok']:.0f}",
@@ -271,5 +339,6 @@ if __name__ == "__main__":
     zona = ZoneInfo(eventos.leer_env("OBS_ZONA", "America/Merida"))
     threading.Thread(target=bucle_chats, args=(estacion, zona), daemon=True).start()
     threading.Thread(target=bucle_bitacoras, args=(repo, zona), daemon=True).start()
+    threading.Thread(target=bucle_casas, args=(repo, zona), daemon=True).start()
     registrar(f"exportador de eventos en http://127.0.0.1:{PUERTO}/metrics · chats cada {CADA_LISTA} s")
     ThreadingHTTPServer(("127.0.0.1", PUERTO), Metricas).serve_forever()

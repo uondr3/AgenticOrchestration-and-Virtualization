@@ -152,8 +152,9 @@ En Grafana: carpeta **UONDR** → **UONDR · Estaciones**, o directo en <http://
 | 05 · TEMPERATURA | Procesador y tarjeta NVIDIA, con líneas punteadas de aviso y crítico |
 | 06 · TARJETA DE VIDEO | Uso y memoria de la NVIDIA |
 | 07 · DISCO Y RED | Espacio libre por disco y tráfico de red |
-| 08 · FICHA TÉCNICA | Hardware de cada estación |
-| 09 · AGENTES | Chats de agente de la estación Revit, casi en vivo: cuántos hay, cuántos trabajan, cuántos esperan al arquitecto (quietos con bloqueado o necesita decisión, o con una pregunta) o fallaron, si alguno tiene una pregunta en pantalla, el último resultado de cada uno y la bitácora de cada casa |
+| 08 · AGENTES | Chats de agente de la estación Revit, casi en vivo: cuántos hay, cuántos trabajan, cuántos esperan al arquitecto (quietos con bloqueado o necesita decisión, o con una pregunta) o fallaron, si alguno tiene una pregunta en pantalla, el último resultado de cada uno y la bitácora de cada casa |
+| 09 · CASAS | Casas del método nuevo de la estación Revit: inicio, días desde el inicio y días trabajados. Ver "Casas del método nuevo" |
+| 10 · FICHA TÉCNICA | Hardware de cada estación |
 
 Los títulos de sección van numerados y en mayúsculas, sin emojis. Las áreas apiladas se dibujan sin línea para que cada color corresponda a su programa.
 
@@ -259,7 +260,7 @@ OBS_NOMBRE_MAX="..."
 
 ## Ficha técnica
 
-La sección **08 · FICHA TÉCNICA**, al final del tablero, muestra el hardware de cada estación. Se obtiene con `observabilidad/windows/ficha-tecnica.ps1`, que solo lee, y se escribe en `FICHA` dentro de `generar_tablero.py`. Hay que actualizarla cuando cambie el hardware.
+La sección **10 · FICHA TÉCNICA**, al final del tablero, muestra el hardware de cada estación. Se obtiene con `observabilidad/windows/ficha-tecnica.ps1`, que solo lee, y se escribe en `FICHA` dentro de `generar_tablero.py`. Hay que actualizarla cuando cambie el hardware.
 
 Arriba de la ficha hay dos paneles en vivo que se actualizan solos cuando se mueve la RAM: **RAM instalada**, que reporta Windows, y **Módulos de RAM**, que lee OhmGraphite de cada módulo. Si no coinciden con la ficha, toca volver a correr el script.
 
@@ -274,6 +275,18 @@ Qué hace cada agente de la estación Revit, además del procesador y la memoria
 | 3 · Alertas a Discord | Chat esperando al arquitecto 20 min, pregunta sin contestar 10 min, falla del agente y lectura caída 10 min. Ver "Alertas de Grafana" | ✅ 10-dic |
 
 Estados del bloque: `completo`, `bloqueado`, `necesita-decisión` y `falló`.
+
+### Casas del método nuevo
+
+Sección **09 · CASAS**. Un renglón por casa, sin tocar la estación. El exportador lo recalcula cada 5 min.
+
+| Columna | De dónde sale |
+|---|---|
+| Inicio | Fecha de creación del `.rvt` de la casa, leída una vez en la estación sin abrirlo y anotada en `privado/casas.json` de la Mac. El primer commit de la casa no sirve: el agente guarda al terminar cada bloque, y el trabajo puede vivir antes en otra rama |
+| Días desde el inicio | Días de calendario desde el día de inicio |
+| Días trabajados | Días con commits en `scripts/<clave>` del repo de modelado desde el inicio, más los días anotados a mano en `privado/casas.json` que git no tiene |
+
+Para agregar una casa se añade un renglón a `privado/casas.json`, con su clave, su nombre y su fecha de inicio. El exportador lo toma en su siguiente vuelta, sin reiniciar nada. Las fechas y los nombres de las casas no van al repo.
 
 ```bash
 python3 observabilidad/mac/eventos/eventos.py          # tabla: último RESULTADO de cada chat y bitácora de cada casa

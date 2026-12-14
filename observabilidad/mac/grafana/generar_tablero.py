@@ -56,7 +56,7 @@ Q = {
     "disco": 'windows_logical_disk_free_bytes{volume=~"[A-Z]:",%s} / windows_logical_disk_size_bytes{volume=~"[A-Z]:",%s}' % (EST, EST),
     "red_rx": 'sum by (estacion) (rate(windows_net_bytes_received_total{%s}[$__rate_interval]))' % EST,
     "ram_modulos": 'ohm_ram_bytes{sensor="Capacity",%s}' % EST,
-    # 09 · AGENTES: los publica observabilidad/mac/eventos/exportador.py en la Mac
+    # 08 · AGENTES y 09 · CASAS: los publica observabilidad/mac/eventos/exportador.py en la Mac
     "agentes": 'count(uondr_agente_info) or vector(0)',
     "agentes_trabajando": 'sum(uondr_agente_trabajando) or vector(0)',
     "agentes_esperan": 'count((uondr_agente_estado{estado=~"bloqueado|necesita-decisión"} '
@@ -69,6 +69,9 @@ Q = {
     "agentes_hace": 'clamp_min(max by (chat) (time() - uondr_agente_resultado_hora), 0)',
     "bitacora_hace": 'max by (casa) (time() - uondr_casa_bitacora_hora)',
     "bitacora_falla": 'max by (casa) (uondr_casa_falla_reciente)',
+    "casas_inicio": 'max by (nombre) (uondr_casa_inicio_hora) * 1000',
+    "casas_desde": 'max by (nombre) (uondr_casa_dias_desde_inicio)',
+    "casas_dias": 'max by (nombre) (uondr_casa_dias_trabajados)',
     "red_tx": 'sum by (estacion) (rate(windows_net_bytes_sent_total{%s}[$__rate_interval]))' % EST,
 }
 
@@ -235,7 +238,7 @@ def modulos(x, y, w):
 
 
 def indicador(titulo, expr, x, y, w, umbral=None, mapeos=None, descripcion=""):
-    """Un solo número, sin estaciones: para la sección 09 · AGENTES."""
+    """Un solo número, sin estaciones: para la sección 08 · AGENTES."""
     return {
         "type": "stat", "id": nid(), "title": titulo, "description": descripcion, "datasource": DS,
         "gridPos": {"h": 4, "w": w, "x": x, "y": y},
@@ -317,6 +320,31 @@ def tabla_bitacoras(x, y, w):
     }
 
 
+def tabla_casas(x, y, w):
+    return {
+        "type": "table", "id": nid(), "title": "Casas del método nuevo", "datasource": DS,
+        "description": "Inicio: fecha de creación del .rvt de la casa, anotada en privado/casas.json de la Mac. "
+                       "Días desde el inicio: días de calendario. Días trabajados: días con commits en "
+                       "scripts/<casa> del repo de modelado, más los días anotados a mano que git no tiene. "
+                       "Si la diferencia entre los dos crece, la casa está parada. Se recalcula cada 5 min",
+        "gridPos": {"h": 7, "w": w, "x": x, "y": y},
+        "targets": [dict(target(Q["casas_inicio"], "", "A", instant=True), format="table"),
+                    dict(target(Q["casas_desde"], "", "B", instant=True), format="table"),
+                    dict(target(Q["casas_dias"], "", "C", instant=True), format="table")],
+        "transformations": [
+            {"id": "joinByField", "options": {"byField": "nombre", "mode": "outer"}},
+            {"id": "filterFieldsByName", "options": {"include": {"pattern": "^(nombre|Value #A|Value #B|Value #C)$"}}},
+            {"id": "organize", "options": {
+                "indexByName": {"nombre": 0, "Value #A": 1, "Value #B": 2, "Value #C": 3},
+                "renameByName": {"nombre": "Casa", "Value #A": "Inicio", "Value #B": "Días desde el inicio",
+                                 "Value #C": "Días trabajados"}}},
+            {"id": "sortBy", "options": {"sort": [{"field": "Inicio"}]}}],
+        "options": {"showHeader": True, "cellHeight": "sm"},
+        "fieldConfig": {"defaults": {"noValue": "—", "decimals": 0}, "overrides": [
+            columna("Inicio", ("unit", "time:DD/MM/YYYY"))]},
+    }
+
+
 def construir():
     panels = []
     y = 0
@@ -353,7 +381,7 @@ def construir():
               sobreescribir=colores(COLOR_ESTACION)),
         serie("RAM usada", [target(Q["ram_usada"], "{{estacion}}")], 12, y, 12, unidad="bytes",
               sobreescribir=colores(COLOR_ESTACION),
-              descripcion="La RAM instalada de cada estación está en 08 · FICHA TÉCNICA"),
+              descripcion="La RAM instalada de cada estación está en 10 · FICHA TÉCNICA"),
     ]
     y += 9
 
@@ -424,17 +452,7 @@ def construir():
     ]
     y += 10
 
-    panels.append(fila("08 · FICHA TÉCNICA · Hardware de cada estación", y)); y += 1
-    panels += [
-        stat("RAM instalada", Q["ram_total"], 0, y, 8, h=7, unidad="bytes", decimales=0,
-             descripcion="En vivo, la que reporta Windows. 64 GB se ven como unos 61 GiB"),
-        modulos(8, y, 16),
-    ]
-    y += 7
-    panels += [ficha("Estación Revit", 0, y), ficha("Estación 3ds Max", 12, y)]
-    y += 14
-
-    panels.append(fila("09 · AGENTES · Estación Revit · Chats y bitácoras por casa", y)); y += 1
+    panels.append(fila("08 · AGENTES · Estación Revit · Chats y bitácoras por casa", y)); y += 1
     panels += [
         indicador("Chats", Q["agentes"], 0, y, 4, descripcion="Chats de agente abiertos en la estación"),
         indicador("Trabajando", Q["agentes_trabajando"], 4, y, 5, descripcion="Chats que están trabajando ahora"),
@@ -450,7 +468,20 @@ def construir():
     ]
     y += 4
     panels.append(tabla_chats(0, y, 24)); y += 8
-    panels.append(tabla_bitacoras(0, y, 24))
+    panels.append(tabla_bitacoras(0, y, 24)); y += 7
+
+    panels.append(fila("09 · CASAS · Estación Revit · Inicio y días de trabajo", y)); y += 1
+    panels.append(tabla_casas(0, y, 24)); y += 7
+
+    panels.append(fila("10 · FICHA TÉCNICA · Hardware de cada estación", y)); y += 1
+    panels += [
+        stat("RAM instalada", Q["ram_total"], 0, y, 8, h=7, unidad="bytes", decimales=0,
+             descripcion="En vivo, la que reporta Windows. 64 GB se ven como unos 61 GiB"),
+        modulos(8, y, 16),
+    ]
+    y += 7
+    panels += [ficha("Estación Revit", 0, y), ficha("Estación 3ds Max", 12, y)]
+    y += 14
 
     return {
         "uid": "uondr-estaciones",
