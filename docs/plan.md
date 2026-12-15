@@ -62,6 +62,7 @@
 | Segundo recorrido 3D y el proyecto nuevo de recorrido | ⏸️ Esperan a los arquitectos |
 | RAM de la estación Revit | ⏸️ Se decide después |
 | Eventos de agentes en la estación 3ds Max | ⏸️ Por ahora solo en la estación Revit (10-dic) |
+| Validación de modelado por fases, versión sencilla (15-dic) | 🟢 Primera casa pedida. Las demás casas esperan la decisión del coordinador |
 | Agentes de la estación Revit entregan por la carpeta compartida en lugar de Taildrop | 🟡 Falta avisarles; lo decide el coordinador |
 
 ## Medidas preventivas que siempre se mantienen
