@@ -138,6 +138,8 @@ Cada estación reporta dos tarjetas de video: la integrada del procesador y la N
 | Reiniciarlo | `Restart-Service windows_exporter`, como administrador |
 | Ver sus datos | <http://127.0.0.1:9182/metrics> |
 | Desinstalar | Panel de control → Programas → windows_exporter |
+| Ver la tarea de tokens | `Get-ScheduledTask "UONDR tokens"` |
+| Quitar el conteo de tokens | `instalar-tokens.ps1 -Cuenta <cuenta> -Deshacer`, como administrador |
 
 ## Tablero UONDR · Estaciones
 
@@ -154,7 +156,8 @@ En Grafana: carpeta **UONDR** → **UONDR · Estaciones**, o directo en <http://
 | 07 · DISCO Y RED | Espacio libre por disco y tráfico de red |
 | 08 · AGENTES | Chats de agente de la estación Revit, casi en vivo: cuántos hay, cuántos trabajan, cuántos esperan al arquitecto (quietos con bloqueado o necesita decisión, o con una pregunta) o fallaron, si alguno tiene una pregunta en pantalla, el último resultado de cada uno y la bitácora de cada casa |
 | 09 · CASAS | Casas del método nuevo de la estación Revit: inicio, días desde el inicio y días trabajados. Ver "Casas del método nuevo" |
-| 10 · FICHA TÉCNICA | Hardware de cada estación |
+| 10 · TOKENS | Consumo de Claude Code de la Mac y de cada estación: hoy, esta semana y este mes, y barras por día, semana y mes. Ver "Consumo de tokens" |
+| 11 · FICHA TÉCNICA | Hardware de cada estación |
 
 Los títulos de sección van numerados y en mayúsculas, sin emojis. Las áreas apiladas se dibujan sin línea para que cada color corresponda a su programa.
 
@@ -260,7 +263,7 @@ OBS_NOMBRE_MAX="..."
 
 ## Ficha técnica
 
-La sección **10 · FICHA TÉCNICA**, al final del tablero, muestra el hardware de cada estación. Se obtiene con `observabilidad/windows/ficha-tecnica.ps1`, que solo lee, y se escribe en `FICHA` dentro de `generar_tablero.py`. Hay que actualizarla cuando cambie el hardware.
+La sección **11 · FICHA TÉCNICA**, al final del tablero, muestra el hardware de cada estación. Se obtiene con `observabilidad/windows/ficha-tecnica.ps1`, que solo lee, y se escribe en `FICHA` dentro de `generar_tablero.py`. Hay que actualizarla cuando cambie el hardware.
 
 Arriba de la ficha hay dos paneles en vivo que se actualizan solos cuando se mueve la RAM: **RAM instalada**, que reporta Windows, y **Módulos de RAM**, que lee OhmGraphite de cada módulo. Si no coinciden con la ficha, toca volver a correr el script.
 
@@ -314,6 +317,29 @@ Un cambio en un chat llega al tablero en unos 3 a 8 s. Medido el 10-dic: de Orca
 - El lector de la terminal, `eventos.py`, tiene el mismo límite: solo ve el bloque si sigue en pantalla.
 - Consumo en la Mac: cerca del 15 % de un núcleo, menos del 2 % del total.
 - La columna Hace no baja de 0. Algunos agentes escribían en el bloque una hora unos minutos adelantada. Desde el 10-dic, con el visto bueno del arquitecto, la skill pide tomar la hora del reloj de la PC.
+
+## Consumo de tokens
+
+Sección **10 · TOKENS**: cuántos tokens de Claude Code usa cada máquina, para seguir el consumo de los arquitectos y del coordinador.
+
+| Qué se cuenta | Detalle |
+|---|---|
+| Tokens nuevos | Entrada + salida + escritura de caché. Es la cifra principal del tablero, en millones (M) |
+| Caché releída | Se guarda aparte (`tipo="cache_leida"`) y no entra en las barras: es mucho volumen y cuesta una décima parte |
+| Subagentes | Cuentan. Sus registros están en `<sesión>/subagents/` y se leen junto con los del chat principal. En la Mac, del 1 al 15-dic los subagentes sumaron 44.9 M y los chats principales 28.9 M |
+| Chats de cada casa | Cuentan dentro del total de su estación. Todavía no se separan por casa |
+| Contenido | Nunca se lee. De cada respuesta se toman solo los números de uso (`message.usage`). Cada respuesta se cuenta una vez, por `message.id` y `requestId` |
+
+| Máquina | Quién cuenta | Cómo llega a Prometheus |
+|---|---|---|
+| Mac coordinadora | `observabilidad/mac/eventos/tokens.py`, dentro del exportador de eventos, cada 5 min | Trabajo `agentes`, etiqueta `estacion="Mac coordinadora"` |
+| Estaciones | `observabilidad/windows/tokens.ps1`, tarea programada `UONDR tokens` de la cuenta del arquitecto, sin ventana y con prioridad mínima. Lee solo lo nuevo de cada archivo cada 5 min | Escribe `C:\ProgramData\UONDR-obs\textfile\uondr_tokens.prom` y windows_exporter lo publica con su colector `textfile` |
+
+- Claude Code borra sus registros a los 30 días. Por eso cada máquina guarda sus totales por día, que nunca bajan: en la Mac en `~/Library/Application Support/uondr-eventos/tokens-diarios.json` y en cada estación en `%LOCALAPPDATA%\UONDR-obs\tokens-diarios.json`.
+- Métricas: `uondr_tokens_dia{dia}` (35 días), `uondr_tokens_semana{semana}` (10 semanas, con la fecha de su lunes), `uondr_tokens_mes{mes}` (12 meses) y `uondr_tokens_periodo{periodo="hoy|semana|mes"}`, todas con `tipo` (`nuevos`, `salida`, `cache_leida`).
+- Color: azul la estación Revit, naranja la estación 3ds Max y gris neutro la Mac.
+- Instalación en una estación, una vez y con la ventana de administrador aceptada por el arquitecto: `instalar-tokens.ps1 -Cuenta <cuenta>`. Le suma el colector `textfile` a windows_exporter, da permiso de escritura a esa cuenta en la carpeta `textfile` y crea la tarea. Deja registro en `C:\ProgramData\UONDR-obs\tokens.log`. `instalar-exporter.ps1` ya incluye el colector para instalaciones nuevas.
+- Primera lectura, probada el 17-dic sin instalar nada: 152 s en la estación Revit (128 archivos, 3 GB) y 7 s en la estación 3ds Max. Las dos formas de contar, la de la Mac y la de las estaciones, dan la misma cifra sobre los mismos registros.
 
 ## Siguientes pasos
 

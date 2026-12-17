@@ -74,7 +74,7 @@ Todo viaja por **Tailscale**, la red privada que une las tres máquinas.
 | 📨 Orquestación | Orca | La Mac lanza agentes en las estaciones, les manda tareas y recibe sus reportes |
 | 🤖 Ejecución | Claude Code + rvt-mcp / scripts de 3ds Max | Los agentes trabajan en Revit y 3ds Max |
 | 📦 Archivos | Carpeta compartida de Windows en cada estación | Las entregas llegan a la Mac por SMB cifrado, solo por Tailscale y con huella SHA-256 |
-| 📈 Observabilidad | Prometheus + Grafana + windows_exporter | Historial de procesador, RAM, disco, tarjeta de video y consumo por programa. Estado de cada chat de agente de la estación Revit, casi en vivo |
+| 📈 Observabilidad | Prometheus + Grafana + windows_exporter | Historial de procesador, RAM, disco, tarjeta de video y consumo por programa. Estado de cada chat de agente de la estación Revit, casi en vivo. Consumo de tokens de Claude Code por máquina |
 | 🔔 Avisos | Discord | Alertas de Grafana de estaciones y de agentes, y avisos del agente coordinador en un canal. Lun–vie 9–18 h, sáb 9–13 h |
 
 ## 🗺️ Estado

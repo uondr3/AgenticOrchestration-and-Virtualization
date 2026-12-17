@@ -107,7 +107,7 @@ Forma de operar desde la Mac:
 
 - La ficha técnica del tablero se actualiza cuando cambia el hardware, con `observabilidad/windows/ficha-tecnica.ps1`.
 - Configuración local en `observabilidad/mac/.env`. Después de cambiarla se vuelve a correr `observabilidad/mac/instalar.sh`.
-- Eventos de agentes, solo de la estación Revit: exportador de launchd en `127.0.0.1:9188`, secciones `08 · AGENTES` y `09 · CASAS` (inicio y días de trabajo de cada casa, con las fechas en `privado/casas.json`), y 4 alertas a Discord. La `10 · FICHA TÉCNICA` va siempre al final. Orca entrega solo la pantalla visible de cada chat.
+- Eventos de agentes, solo de la estación Revit: exportador de launchd en `127.0.0.1:9188`, secciones `08 · AGENTES` y `09 · CASAS` (inicio y días de trabajo de cada casa, con las fechas en `privado/casas.json`), y 4 alertas a Discord. Tokens de Claude Code por máquina en `10 · TOKENS` (Mac por el exportador, estaciones por la tarea `UONDR tokens` y el colector `textfile`). La `11 · FICHA TÉCNICA` va siempre al final. Orca entrega solo la pantalla visible de cada chat.
 - El arquitecto de la estación Revit ve el tablero en solo lectura por Tailscale Serve. Nunca con Funnel.
 
 ## Secretos
