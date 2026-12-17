@@ -41,4 +41,4 @@
 | 2026-12-10 | Eventos de agentes, nivel 3: alertas a Discord de chats que esperan, preguntas sin contestar, fallas y lectura caída | ✅ |
 | 2026-12-11 | Las dos estaciones entregan por carpeta compartida a la Mac. La de la estación Revit reemplaza a Taildrop | ✅ |
 | 2026-12-14 | Tablero: inicio y días de trabajo de cada casa del método nuevo (09 · CASAS) | ✅ |
-| 2026-12-17 | Tablero: consumo de tokens de Claude Code por máquina (10 · TOKENS). Mac lista, estaciones a la espera de la ventana de administrador | ⏸️ |
+| 2026-12-17 | Tablero: consumo de tokens de Claude Code por máquina (10 · TOKENS), con la Mac y las dos estaciones | ✅ |

@@ -358,8 +358,8 @@ def tabla_casas(x, y, w):
 def por_maquina(titulo, expr, x, y, w, descripcion=""):
     """Un número por máquina, en orden fijo: Estación Revit, Estación 3ds Max, Mac."""
     objetivos = [target(f'({expr}) and on (estacion) label_replace(vector(1), "estacion", "{m}", "", "")',
-                        "{{estacion}}", ref=chr(65 + i), instant=True)
-                 for i, m in enumerate(ORDEN_MAQUINAS)]
+                        "Mac" if m == "Mac coordinadora" else "{{estacion}}", ref=chr(65 + i), instant=True)
+                 for i, m in enumerate(ORDEN_MAQUINAS)]   # "Mac" corto: cabe a 900 px
     return {
         "type": "stat", "id": nid(), "title": titulo, "description": descripcion, "datasource": DS,
         "gridPos": {"h": 4, "w": w, "x": x, "y": y},

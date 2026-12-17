@@ -3090,7 +3090,7 @@
             "uid": "prometheus-uondr"
           },
           "expr": "(sum by (estacion) (uondr_tokens_periodo{tipo=\"nuevos\",periodo=\"hoy\"}) / 1e6) and on (estacion) label_replace(vector(1), \"estacion\", \"Mac coordinadora\", \"\", \"\")",
-          "legendFormat": "{{estacion}}",
+          "legendFormat": "Mac",
           "refId": "C",
           "range": false,
           "instant": true
@@ -3172,7 +3172,7 @@
             "uid": "prometheus-uondr"
           },
           "expr": "(sum by (estacion) (uondr_tokens_periodo{tipo=\"nuevos\",periodo=\"semana\"}) / 1e6) and on (estacion) label_replace(vector(1), \"estacion\", \"Mac coordinadora\", \"\", \"\")",
-          "legendFormat": "{{estacion}}",
+          "legendFormat": "Mac",
           "refId": "C",
           "range": false,
           "instant": true
@@ -3254,7 +3254,7 @@
             "uid": "prometheus-uondr"
           },
           "expr": "(sum by (estacion) (uondr_tokens_periodo{tipo=\"nuevos\",periodo=\"mes\"}) / 1e6) and on (estacion) label_replace(vector(1), \"estacion\", \"Mac coordinadora\", \"\", \"\")",
-          "legendFormat": "{{estacion}}",
+          "legendFormat": "Mac",
           "refId": "C",
           "range": false,
           "instant": true

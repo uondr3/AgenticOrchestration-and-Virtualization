@@ -339,6 +339,7 @@ Sección **10 · TOKENS**: cuántos tokens de Claude Code usa cada máquina, par
 - Métricas: `uondr_tokens_dia{dia}` (35 días), `uondr_tokens_semana{semana}` (10 semanas, con la fecha de su lunes), `uondr_tokens_mes{mes}` (12 meses) y `uondr_tokens_periodo{periodo="hoy|semana|mes"}`, todas con `tipo` (`nuevos`, `salida`, `cache_leida`).
 - Color: azul la estación Revit, naranja la estación 3ds Max y gris neutro la Mac.
 - Instalación en una estación, una vez y con la ventana de administrador aceptada por el arquitecto: `instalar-tokens.ps1 -Cuenta <cuenta>`. Le suma el colector `textfile` a windows_exporter, da permiso de escritura a esa cuenta en la carpeta `textfile` y crea la tarea. Deja registro en `C:\ProgramData\UONDR-obs\tokens.log`. `instalar-exporter.ps1` ya incluye el colector para instalaciones nuevas.
+- Activado el 17-dic en las dos estaciones. El arquitecto de la estación Revit también ve esta sección en su liga de solo lectura, por decisión del coordinador.
 - Primera lectura, probada el 17-dic sin instalar nada: 152 s en la estación Revit (128 archivos, 3 GB) y 7 s en la estación 3ds Max. Las dos formas de contar, la de la Mac y la de las estaciones, dan la misma cifra sobre los mismos registros.
 
 ## Siguientes pasos
