@@ -11,6 +11,9 @@ los números de uso (message.usage), nunca el contenido.
   totales por día se guardan en ~/Library/Application Support/uondr-eventos/tokens-diarios.json
   y nunca bajan.
 
+Por modelo: familia (Opus, Fable, Sonnet, Haiku), porque el modelo es lo que más
+mueve el límite de la suscripción. Periodos: hoy, últimos 7 días, semana y mes.
+
 Tipos:
   nuevos      = entrada + salida + escritura de caché (lo que mide el consumo)
   salida      = lo que escribió el modelo
@@ -27,6 +30,13 @@ RAICES = [Path.home() / ".claude" / "projects"]
 PERFILES = Path.home() / "Library" / "Application Support" / "orca" / "claude-profiles"
 ALMACEN = Path.home() / "Library" / "Application Support" / "uondr-eventos" / "tokens-diarios.json"
 DIAS, SEMANAS, MESES = 35, 10, 12
+FAMILIAS = ("opus", "fable", "sonnet", "haiku")
+
+
+def familia(modelo):
+    """claude-opus-5-5 -> Opus. Sin modelo o desconocido -> Otro."""
+    m = (modelo or "").lower()
+    return next((f.capitalize() for f in FAMILIAS if f in m), "Otro")
 
 
 class Contador:
@@ -34,8 +44,9 @@ class Contador:
         self.zona = zona
         self.almacen = almacen
         self.leido = {}     # archivo -> bytes ya leídos
-        self.vistos = {}    # (id, requestId) -> (día, [nuevos, salida, cache_leida])
+        self.vistos = {}    # (id, requestId) -> (día, familia, [nuevos, salida, cache_leida])
         self.dias = {}      # día -> [nuevos, salida, cache_leida], de los registros que existen
+        self.modelos = {}   # día -> {familia: [nuevos, salida, cache_leida]}
         self.guardado = {}
         if almacen.exists():
             try:
@@ -77,32 +88,41 @@ class Contador:
             return
         m = e.get("message") or {}
         u = m.get("usage")
-        if e.get("type") != "assistant" or not isinstance(u, dict) or not e.get("timestamp"):
+        if e.get("type") != "assistant" or not isinstance(u, dict) or not e.get("timestamp") \
+                or m.get("model") == "<synthetic>":
             return
         valores = [u.get("input_tokens", 0) + u.get("output_tokens", 0) + u.get("cache_creation_input_tokens", 0),
                    u.get("output_tokens", 0), u.get("cache_read_input_tokens", 0)]
         hora = datetime.fromisoformat(e["timestamp"].replace("Z", "+00:00")).astimezone(self.zona)
-        self.aplicar((m.get("id"), e.get("requestId")), hora.date().isoformat(), valores)
+        self.aplicar((m.get("id"), e.get("requestId")), hora.date().isoformat(), valores, familia(m.get("model")))
 
-    def aplicar(self, clave, dia, valores):
+    def aplicar(self, clave, dia, valores, fam="Otro"):
         # La misma respuesta aparece en varias líneas; la última trae la salida completa
         previo = self.vistos.get(clave)
         if previo:
-            dia, antes = previo
+            dia, fam, antes = previo
             nuevos = [max(a, b) for a, b in zip(antes, valores)]
             delta = [n - a for n, a in zip(nuevos, antes)]
         else:
             nuevos, delta = valores, valores
-        self.vistos[clave] = (dia, nuevos)
+        self.vistos[clave] = (dia, fam, nuevos)
         total = self.dias.setdefault(dia, [0, 0, 0])
+        del_modelo = self.modelos.setdefault(dia, {}).setdefault(fam, [0, 0, 0])
         for i, d in enumerate(delta):
             total[i] += d
+            del_modelo[i] += d
 
     def guardar(self):
         cambio = False
         for dia, v in self.dias.items():
             antes = self.guardado.get(dia, {})
             junto = {t: max(antes.get(t, 0), v[i]) for i, t in enumerate(TIPOS)}
+            modelos = dict(antes.get("modelos", {}))
+            for fam, mv in self.modelos.get(dia, {}).items():
+                previo = modelos.get(fam, [0, 0, 0])
+                modelos[fam] = [max(a, b) for a, b in zip(previo, mv)]
+            if modelos:
+                junto["modelos"] = modelos
             if junto != antes:
                 self.guardado[dia] = junto
                 cambio = True
@@ -147,13 +167,29 @@ def metricas(diarios, hoy, base=""):
     salida += ["# HELP uondr_tokens_mes Tokens de Claude Code por mes.", "# TYPE uondr_tokens_mes gauge"]
     salida += [f'uondr_tokens_mes{{{base}tipo="{t}",mes="{m}"}} {v[t]}'
                for m, v in sorted(meses.items()) if m >= lim_mes for t in TIPOS]
-    actual = {"hoy": diarios.get(hoy.isoformat(), {}), "semana": semanas.get(lunes.isoformat(), {}),
-              "mes": meses.get(hoy.isoformat()[:7], {})}
-    salida += ["# HELP uondr_tokens_periodo Tokens de Claude Code de hoy, de la semana y del mes en curso.",
+    # Periodos en curso; 7d = hoy y los 6 días anteriores (ventana móvil)
+    rangos = {"hoy": (hoy, hoy), "7d": (hoy - timedelta(days=6), hoy), "semana": (lunes, hoy),
+              "mes": (hoy.replace(day=1), hoy)}
+    salida += ["# HELP uondr_tokens_periodo Tokens de Claude Code de hoy, de los ultimos 7 dias, de la semana y del mes.",
                "# TYPE uondr_tokens_periodo gauge"]
-    salida += [f'uondr_tokens_periodo{{{base}tipo="{t}",periodo="{p}"}} {v.get(t, 0)}'
-               for p, v in actual.items() for t in TIPOS]
-    return salida
+    salida += ["# HELP uondr_tokens_modelo Tokens de Claude Code por familia de modelo y periodo.",
+               "# TYPE uondr_tokens_modelo gauge"]
+    por_modelo = []
+    for p, (desde, hasta) in rangos.items():
+        tot, mods = dict.fromkeys(TIPOS, 0), {}
+        for dia, v in diarios.items():
+            if desde.isoformat() <= dia <= hasta.isoformat():
+                for i, t in enumerate(TIPOS):
+                    tot[t] += v.get(t, 0)
+                for fam, mv in v.get("modelos", {}).items():
+                    acum = mods.setdefault(fam, [0, 0, 0])
+                    for i in range(3):
+                        acum[i] += mv[i]
+        salida += [f'uondr_tokens_periodo{{{base}tipo="{t}",periodo="{p}"}} {tot[t]}' for t in TIPOS]
+        if p != "hoy":
+            por_modelo += [f'uondr_tokens_modelo{{{base}tipo="{t}",modelo="{fam}",periodo="{p}"}} {mv[i]}'
+                           for fam, mv in sorted(mods.items()) for i, t in enumerate(TIPOS)]
+    return salida + por_modelo
 
 
 if __name__ == "__main__":

@@ -13,6 +13,10 @@
 
   No requiere cerrar Revit ni 3ds Max. No abre puertos nuevos.
 
+  Para actualizar tokens.ps1 se vuelve a correr igual: detiene la tarea y la arranca con el nuevo.
+  Desde esta versión la cuenta también puede reemplazar tokens.ps1 sin administrador y cerrar
+  su proceso; la tarea lo vuelve a abrir en menos de 5 min.
+
   Uso, en PowerShell como administrador, con tokens.ps1 en la misma carpeta:
     .\instalar-tokens.ps1 -Cuenta <cuenta de Windows del arquitecto>
   Deshacer:
@@ -76,6 +80,11 @@ try {
   $destino = Join-Path $Base "tokens.ps1"
   Copy-Item $origen $destino -Force
   Anotar ("tokens.ps1 copiado · SHA-256 " + (Get-FileHash $destino -Algorithm SHA256).Hash.ToLower())
+  # La cuenta puede reemplazar el script sin ventana de administrador. No gana permisos:
+  # la tarea corre con esa misma cuenta, sin privilegios.
+  $acl = Get-Acl $destino
+  $acl.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule($Cuenta, "Modify", "Allow")))
+  Set-Acl $destino $acl
 
   # 3. windows_exporter con el colector textfile
   if ($ruta -notmatch "textfile") {
@@ -91,7 +100,12 @@ try {
   $m = (Invoke-WebRequest "http://127.0.0.1:9182/metrics" -UseBasicParsing).Content -split "`n"
   Anotar ("métricas textfile: " + ($m | Where-Object { $_ -match "^windows_textfile" }).Count)
 
-  # 4. Tarea programada para la cuenta del arquitecto, sin ventana
+  # 4. Tarea programada para la cuenta del arquitecto, sin ventana.
+  #    Si ya corre, se detiene para que arranque con el tokens.ps1 nuevo.
+  if (Get-ScheduledTask -TaskName $Tarea -ErrorAction SilentlyContinue) {
+    Stop-ScheduledTask -TaskName $Tarea -ErrorAction SilentlyContinue
+    Anotar "tarea anterior detenida"
+  }
   $accion = New-ScheduledTaskAction -Execute "powershell.exe" `
     -Argument "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$destino`" -Bucle"
   $repetir = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) `

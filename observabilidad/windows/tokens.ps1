@@ -12,6 +12,7 @@
     %LOCALAPPDATA%\UONDR-obs\tokens-diarios.json y nunca bajan.
 
   Tipos: nuevos = entrada + salida + escritura de caché; salida; cache_leida.
+  Por modelo: familia (Opus, Fable, Sonnet, Haiku), para hoy, 7 días, semana y mes.
   La Mac hace lo mismo con observabilidad/mac/eventos/tokens.py.
 
   Lo instala observabilidad/windows/instalar-tokens.ps1 como tarea programada.
@@ -29,13 +30,16 @@ try { [Diagnostics.Process]::GetCurrentProcess().PriorityClass = "Idle" } catch 
 
 $Tipos = "nuevos", "salida", "cache_leida"
 $Leido = @{}     # archivo -> bytes ya leídos
-$Vistos = @{}    # clave -> @(día, nuevos, salida, cache_leida)
+$Vistos = @{}    # clave -> @(día, familia, nuevos, salida, cache_leida)
 $Dias = @{}      # día -> [long[]] de los registros que existen
-$Guardado = @{}  # día -> @{ tipo = total }, nunca baja
+$Modelos = @{}   # día -> @{ familia = [long[]] }
+$Guardado = @{}  # día -> @{ tipo = total; modelos = @{ familia = [long[]] } }, nunca baja
+$Familias = "opus", "fable", "sonnet", "haiku"
 
 $reId = [regex]'"id":"(msg_[^"]+)"'
 $reReq = [regex]'"requestId":"([^"]+)"'
 $reHora = [regex]'"timestamp":"([^"]+)"'
+$reModelo = [regex]'"model":"([^"]+)"'
 $reCampo = @{}
 foreach ($c in "input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens") {
   $reCampo[$c] = [regex]('"' + $c + '":(\d+)')
@@ -46,6 +50,10 @@ function Leer-Almacen {
     $j = Get-Content $Almacen -Raw -Encoding UTF8 | ConvertFrom-Json
     foreach ($p in $j.PSObject.Properties) {
       $h = @{}; foreach ($t in $Tipos) { $h[$t] = [long]$p.Value.$t }
+      if ($p.Value.modelos) {
+        $h.modelos = @{}
+        foreach ($m in $p.Value.modelos.PSObject.Properties) { $h.modelos[$m.Name] = [long[]]@($m.Value) }
+      }
       $script:Guardado[$p.Name] = $h
     }
   }
@@ -56,6 +64,12 @@ function Raices {
   $r += @(Get-ChildItem (Join-Path $env:APPDATA "orca\claude-profiles\*\home\projects") -Directory -ErrorAction SilentlyContinue |
           ForEach-Object { $_.FullName })
   $r | Where-Object { Test-Path $_ }
+}
+
+function Familia([string]$modelo) {
+  $m = $modelo.ToLowerInvariant()
+  foreach ($f in $Familias) { if ($m.Contains($f)) { return $f.Substring(0, 1).ToUpper() + $f.Substring(1) } }
+  "Otro"
 }
 
 function Numero($bloque, $campo) {
@@ -69,6 +83,9 @@ function Sumar([string]$linea) {
   $id = $reId.Match($linea); $req = $reReq.Match($linea)
   $horas = $reHora.Matches($linea)
   if ($i -lt 0 -or -not $id.Success -or $horas.Count -eq 0) { return }
+  $modelo = $reModelo.Match($linea)          # message.model es la primera clave del mensaje
+  if ($modelo.Success -and $modelo.Groups[1].Value -eq "<synthetic>") { return }
+  $fam = if ($modelo.Success) { Familia $modelo.Groups[1].Value } else { "Otro" }
   # Solo el bloque de uso principal: antes de su detalle por iteración
   $bloque = $linea.Substring($i, [Math]::Min(700, $linea.Length - $i))
   $corte = $bloque.IndexOf('"iterations"', [StringComparison]::Ordinal); if ($corte -gt 0) { $bloque = $bloque.Substring(0, $corte) }
@@ -81,14 +98,16 @@ function Sumar([string]$linea) {
   # La misma respuesta aparece en varias líneas; la última trae la salida completa
   $delta = $valores
   if ($Vistos.ContainsKey($clave)) {
-    $previo = $Vistos[$clave]; $dia = $previo[0]
+    $previo = $Vistos[$clave]; $dia = $previo[0]; $fam = $previo[1]
     $nuevo = [long[]]@(0, 0, 0); $delta = [long[]]@(0, 0, 0)
-    for ($k = 0; $k -lt 3; $k++) { $nuevo[$k] = [Math]::Max($previo[$k + 1], $valores[$k]); $delta[$k] = $nuevo[$k] - $previo[$k + 1] }
+    for ($k = 0; $k -lt 3; $k++) { $nuevo[$k] = [Math]::Max($previo[$k + 2], $valores[$k]); $delta[$k] = $nuevo[$k] - $previo[$k + 2] }
     $valores = $nuevo
   }
-  $Vistos[$clave] = @($dia, $valores[0], $valores[1], $valores[2])
+  $Vistos[$clave] = @($dia, $fam, $valores[0], $valores[1], $valores[2])
   if (-not $Dias.ContainsKey($dia)) { $Dias[$dia] = [long[]]@(0, 0, 0) }
-  for ($k = 0; $k -lt 3; $k++) { $Dias[$dia][$k] += $delta[$k] }
+  if (-not $Modelos.ContainsKey($dia)) { $Modelos[$dia] = @{} }
+  if (-not $Modelos[$dia].ContainsKey($fam)) { $Modelos[$dia][$fam] = [long[]]@(0, 0, 0) }
+  for ($k = 0; $k -lt 3; $k++) { $Dias[$dia][$k] += $delta[$k]; $Modelos[$dia][$fam][$k] += $delta[$k] }
 }
 
 function Leer-Nuevo {
@@ -133,12 +152,21 @@ function Guardar {
       $t = $Tipos[$k]
       if ($Dias[$dia][$k] -gt $Guardado[$dia][$t]) { $Guardado[$dia][$t] = $Dias[$dia][$k]; $cambio = $true }
     }
+    if ($Modelos.ContainsKey($dia)) {
+      if (-not $Guardado[$dia].ContainsKey("modelos")) { $Guardado[$dia].modelos = @{} }
+      foreach ($fam in @($Modelos[$dia].Keys)) {
+        if (-not $Guardado[$dia].modelos.ContainsKey($fam)) { $Guardado[$dia].modelos[$fam] = [long[]]@(0, 0, 0) }
+        for ($k = 0; $k -lt 3; $k++) {
+          if ($Modelos[$dia][$fam][$k] -gt $Guardado[$dia].modelos[$fam][$k]) { $Guardado[$dia].modelos[$fam][$k] = $Modelos[$dia][$fam][$k]; $cambio = $true }
+        }
+      }
+    }
   }
   if ($cambio) {
     New-Item -ItemType Directory -Force (Split-Path $Almacen) | Out-Null
     $ordenado = [ordered]@{}
     foreach ($d in ($Guardado.Keys | Sort-Object)) { $ordenado[$d] = $Guardado[$d] }
-    [IO.File]::WriteAllText("$Almacen.tmp", ($ordenado | ConvertTo-Json -Depth 3), (New-Object Text.UTF8Encoding $false))
+    [IO.File]::WriteAllText("$Almacen.tmp", ($ordenado | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding $false))
     Move-Item "$Almacen.tmp" $Almacen -Force
   }
 }
@@ -170,12 +198,35 @@ function Publicar {
       for ($k = 0; $k -lt 3; $k++) { $l.Add("uondr_tokens_$($g[0]){tipo=`"$($Tipos[$k])`",$($g[0])=`"$llave`"} $($g[1][$llave][$k])") }
     }
   }
-  $actual = [ordered]@{ hoy = $dia[$hoy.ToString("yyyy-MM-dd")]; semana = $semana[$lunes.ToString("yyyy-MM-dd")]; mes = $mes[$hoy.ToString("yyyy-MM")] }
-  $l.Add("# HELP uondr_tokens_periodo Tokens de Claude Code de hoy, de la semana y del mes en curso.")
+  # Periodos en curso; 7d = hoy y los 6 días anteriores (ventana móvil)
+  $f = "yyyy-MM-dd"; $hasta = $hoy.ToString($f)
+  $rangos = [ordered]@{ hoy = $hasta; "7d" = $hoy.AddDays(-6).ToString($f); semana = $lunes.ToString($f); mes = $hoy.ToString("yyyy-MM-01") }
+  $l.Add("# HELP uondr_tokens_periodo Tokens de Claude Code de hoy, de los ultimos 7 dias, de la semana y del mes.")
   $l.Add("# TYPE uondr_tokens_periodo gauge")
-  foreach ($p in $actual.Keys) {
-    for ($k = 0; $k -lt 3; $k++) { $l.Add("uondr_tokens_periodo{tipo=`"$($Tipos[$k])`",periodo=`"$p`"} $($actual[$p][$k])") }
+  $porModelo = New-Object Collections.Generic.List[string]
+  foreach ($p in $rangos.Keys) {
+    $tot = [long[]]@(0, 0, 0); $mods = @{}
+    foreach ($d in $Guardado.Keys) {
+      if ($d -ge $rangos[$p] -and $d -le $hasta) {
+        for ($k = 0; $k -lt 3; $k++) { $tot[$k] += $Guardado[$d][$Tipos[$k]] }
+        if ($Guardado[$d].ContainsKey("modelos")) {
+          foreach ($fam in $Guardado[$d].modelos.Keys) {
+            if (-not $mods.ContainsKey($fam)) { $mods[$fam] = [long[]]@(0, 0, 0) }
+            for ($k = 0; $k -lt 3; $k++) { $mods[$fam][$k] += $Guardado[$d].modelos[$fam][$k] }
+          }
+        }
+      }
+    }
+    for ($k = 0; $k -lt 3; $k++) { $l.Add("uondr_tokens_periodo{tipo=`"$($Tipos[$k])`",periodo=`"$p`"} $($tot[$k])") }
+    if ($p -ne "hoy") {
+      foreach ($fam in ($mods.Keys | Sort-Object)) {
+        for ($k = 0; $k -lt 3; $k++) { $porModelo.Add("uondr_tokens_modelo{tipo=`"$($Tipos[$k])`",modelo=`"$fam`",periodo=`"$p`"} $($mods[$fam][$k])") }
+      }
+    }
   }
+  $l.Add("# HELP uondr_tokens_modelo Tokens de Claude Code por familia de modelo y periodo.")
+  $l.Add("# TYPE uondr_tokens_modelo gauge")
+  foreach ($x in $porModelo) { $l.Add($x) }
   $l.Add("# HELP uondr_tokens_lectura_hora Hora (unix) de la ultima lectura de los registros.")
   $l.Add("# TYPE uondr_tokens_lectura_hora gauge")
   $l.Add("uondr_tokens_lectura_hora $([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())")

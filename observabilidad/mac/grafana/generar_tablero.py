@@ -33,6 +33,8 @@ COLOR_PROGRAMA = {
 # La Mac coordinadora solo aparece en 10 · TOKENS: gris neutro, sin competir con las estaciones
 COLOR_MAQUINA = {**COLOR_ESTACION, "Mac coordinadora": "#8f949b"}
 ORDEN_MAQUINAS = ["Estación Revit", "Estación 3ds Max", "Mac coordinadora"]
+# Familias de modelo en 10 · TOKENS: tonos que no usan las máquinas ni los umbrales
+COLOR_MODELO = {"Opus": "#8a63d2", "Fable": "#d55181", "Sonnet": "#199e70", "Haiku": "#c98500", "Otro": "#6b7280"}
 # Colores de estado: reservados para umbrales.
 BUENO, AVISO, CRITICO = "#0ca30c", "#fab219", "#d03b3b"
 
@@ -77,6 +79,9 @@ Q = {
     "casas_dias": 'max by (nombre) (uondr_casa_dias_trabajados)',
     # 10 · TOKENS: estaciones por windows_exporter (tokens.ps1), Mac por el exportador de eventos
     "tokens_hoy": 'sum by (estacion) (uondr_tokens_periodo{tipo="nuevos",periodo="hoy"}) / 1e6',
+    "tokens_7d": 'sum by (estacion) (uondr_tokens_periodo{tipo="nuevos",periodo="7d"}) / 1e6',
+    "tokens_modelo_7d": 'sum by (estacion, modelo) (uondr_tokens_modelo{tipo="nuevos",periodo="7d"}) / 1e6',
+    "tokens_modelo_mes": 'sum by (estacion, modelo) (uondr_tokens_modelo{tipo="nuevos",periodo="mes"}) / 1e6',
     "tokens_esta_semana": 'sum by (estacion) (uondr_tokens_periodo{tipo="nuevos",periodo="semana"}) / 1e6',
     "tokens_este_mes": 'sum by (estacion) (uondr_tokens_periodo{tipo="nuevos",periodo="mes"}) / 1e6',
     "tokens_dia": 'sum by (estacion, dia) (uondr_tokens_dia{tipo="nuevos"}) / 1e6',
@@ -374,6 +379,48 @@ def por_maquina(titulo, expr, x, y, w, descripcion=""):
     }
 
 
+def total(titulo, expr, x, y, w=5, descripcion=""):
+    """Suma de las tres máquinas: la cuenta compartida."""
+    return {
+        "type": "stat", "id": nid(), "title": titulo, "description": descripcion, "datasource": DS,
+        "gridPos": {"h": 4, "w": w, "x": x, "y": y},
+        "targets": [target(f"sum({expr})", "Total", instant=True)],
+        "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
+                    "colorMode": "none", "graphMode": "none", "justifyMode": "center", "textMode": "value",
+                    "orientation": "vertical", "text": {"valueSize": 40}},
+        "fieldConfig": {"defaults": {"unit": "suffix: M", "decimals": 1, "color": {"mode": "fixed", "fixedColor": "text"},
+                                     "noValue": "—"},
+                        "overrides": []},
+    }
+
+
+def por_modelo(titulo, expr, x, y, w, descripcion=""):
+    """Barras horizontales: una por máquina, apiladas por familia de modelo."""
+    return {
+        "type": "barchart", "id": nid(), "title": titulo, "description": descripcion, "datasource": DS,
+        "gridPos": {"h": 7, "w": w, "x": x, "y": y},
+        "targets": [dict(target(expr, "", instant=True), format="table")],
+        "transformations": [
+            {"id": "groupingToMatrix", "options": {"columnField": "modelo", "rowField": "estacion",
+                                                    "valueField": "Value", "emptyValue": "zero"}},
+            {"id": "organize", "options": {"renameByName": {"estacion\\modelo": "estacion"},
+                                           "indexByName": {"estacion\\modelo": 0,
+                                                           **{m: i + 1 for i, m in enumerate(COLOR_MODELO)}}}},
+            {"id": "sortBy", "options": {"sort": [{"field": "estacion"}]}}],
+        "options": {"xField": "estacion", "orientation": "horizontal", "stacking": "normal",
+                    "barWidth": 0.7, "groupWidth": 0.7, "barRadius": 0.1, "showValue": "never",
+                    "xTickLabelRotation": 0, "xTickLabelSpacing": 0,
+                    "legend": {"displayMode": "list", "placement": "bottom", "showLegend": True},
+                    "tooltip": {"mode": "multi", "sort": "desc"}},
+        "fieldConfig": {"defaults": {"unit": "suffix: M", "decimals": 1, "color": {"mode": "palette-classic-by-name"},
+                                     "custom": {"lineWidth": 0, "fillOpacity": 85, "axisSoftMin": 0,
+                                                "gradientMode": "none"}},
+                        "overrides": colores(COLOR_MODELO) + [
+                            {"matcher": {"id": "byName", "options": "estacion"},
+                             "properties": [{"id": "mappings", "value": []}]}]},
+    }
+
+
 def barras(titulo, expr, campo, x, y, w, h=9, apilar=False, descripcion=""):
     """Barras por día, semana o mes; un color por máquina."""
     return {
@@ -530,10 +577,22 @@ def construir():
     panels.append(fila("10 · TOKENS · Consumo de Claude Code por máquina", y)); y += 1
     nota = ("En millones (M). Tokens nuevos: entrada + salida + escritura de caché, de todos los chats de la máquina, subagentes "
             "incluidos. No incluye la caché releída, que es mucho volumen y cuesta una décima parte")
+    siete = (". Ventana móvil: hoy y los 6 días anteriores. Es la medida más cercana al límite semanal de la "
+             "cuenta compartida, que no necesariamente empieza el lunes. Los tokens no dan el % del límite: "
+             "el modelo y la caché también pesan")
     panels += [
-        por_maquina("Hoy", Q["tokens_hoy"], 0, y, 8, descripcion=nota),
-        por_maquina("Esta semana", Q["tokens_esta_semana"], 8, y, 8, descripcion=nota + ". La semana empieza el lunes"),
-        por_maquina("Este mes", Q["tokens_este_mes"], 16, y, 8, descripcion=nota),
+        total("7 días", Q["tokens_7d"], 0, y, descripcion="Las tres máquinas juntas. " + nota + siete),
+        por_maquina("7 días · máquinas", Q["tokens_7d"], 5, y, 7, descripcion=nota + siete),
+        total("Hoy", Q["tokens_hoy"], 12, y, descripcion="Las tres máquinas juntas. " + nota),
+        por_maquina("Hoy · máquinas", Q["tokens_hoy"], 17, y, 7, descripcion=nota),
+    ]
+    y += 4
+    panels += [
+        total("Semana", Q["tokens_esta_semana"], 0, y,
+              descripcion="Las tres máquinas juntas, desde el lunes. " + nota),
+        por_maquina("Semana · máquinas", Q["tokens_esta_semana"], 5, y, 7, descripcion=nota + ". La semana empieza el lunes"),
+        total("Mes", Q["tokens_este_mes"], 12, y, descripcion="Las tres máquinas juntas. " + nota),
+        por_maquina("Mes · máquinas", Q["tokens_este_mes"], 17, y, 7, descripcion=nota),
     ]
     y += 4
     panels.append(barras("Tokens nuevos por día · últimos 35 días", Q["tokens_dia"], "dia", 0, y, 24, apilar=True,
@@ -547,6 +606,13 @@ def construir():
                                   "aparte en cada máquina y no se pierden"),
     ]
     y += 9
+    modelos = (". Por familia de modelo: Opus gasta más límite por token que Fable, Sonnet o Haiku, así que "
+               "la mezcla importa tanto como el total")
+    panels += [
+        por_modelo("Por modelo · últimos 7 días", Q["tokens_modelo_7d"], 0, y, 12, descripcion=nota + modelos),
+        por_modelo("Por modelo · este mes", Q["tokens_modelo_mes"], 12, y, 12, descripcion=nota + modelos),
+    ]
+    y += 7
 
     panels.append(fila("11 · FICHA TÉCNICA · Hardware de cada estación", y)); y += 1
     panels += [
@@ -620,6 +686,11 @@ def con_nombres(tablero, nombres):
         for o in fc.get("overrides", []):
             if o["matcher"]["id"] == "byName":
                 o["matcher"]["options"] = mostrar(o["matcher"]["options"])
+        if p["type"] == "barchart" and p["options"].get("xField") == "estacion":
+            for o in fc["overrides"]:
+                if o["matcher"]["options"] == "estacion":
+                    o["properties"] = [{"id": "mappings", "value": [{"type": "value", "options": {
+                        rol: {"text": nombre} for rol, nombre in nombres.items()}}]}]
         if p["type"] == "table":
             fc["overrides"].append({"matcher": {"id": "byName", "options": "Estación"}, "properties": [
                 {"id": "mappings", "value": [{"type": "value", "options": {
