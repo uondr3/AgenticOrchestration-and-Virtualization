@@ -1,4 +1,4 @@
-#Requires -RunAsAdministrator
+﻿#Requires -RunAsAdministrator
 <#
   Instala windows_exporter como servicio en una estación Windows.
   - Descarga el MSI oficial y verifica su SHA-256.
@@ -15,7 +15,9 @@ param(
   [string]$PermitirDesde = "100.64.0.0/10",
   # Expresión regular sensible a mayúsculas, sin ".exe"
   [string]$Procesos = "(Revit|3dsmax|3dsmaxbatch|claude|rvt-mcp)",
-  [string]$Colectores = "cpu,cpu_info,gpu,logical_disk,memory,net,os,physical_disk,process,system"
+  [string]$Colectores = "cpu,cpu_info,gpu,logical_disk,memory,net,os,physical_disk,process,system,textfile",
+  # Archivos .prom que escribe tokens.ps1 (instalar-tokens.ps1 da permiso a la cuenta del arquitecto)
+  [string]$Textfile = "C:\ProgramData\UONDR-obs\textfile"
 )
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
@@ -38,7 +40,7 @@ $argumentos = @(
   "ENABLED_COLLECTORS=$Colectores",
   "ADDLOCAL=FirewallException",
   "REMOTE_ADDR=$PermitirDesde",
-  "EXTRA_FLAGS=`"--collector.process.include=$Procesos`""
+  "EXTRA_FLAGS=`"--collector.process.include=$Procesos --collector.textfile.directories=$Textfile`""
 )
 $p = Start-Process msiexec.exe -ArgumentList $argumentos -Wait -PassThru
 if ($p.ExitCode -ne 0) { throw "msiexec terminó con código $($p.ExitCode). Revisa $log" }

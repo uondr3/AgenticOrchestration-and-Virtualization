@@ -18,6 +18,8 @@ Casi en vivo:
   - Cada 5 min, para las casas del método nuevo que lista privado/casas.json:
     fecha de inicio y días trabajados (días con commits en scripts/<clave>,
     más los días anotados a mano que git no tiene).
+  - Cada 5 min, los tokens de Claude Code usados en esta Mac, subagentes
+    incluidos (eventos/tokens.py). Solo los números de uso, nunca el contenido.
 
 Publica todo en http://127.0.0.1:9188/metrics, solo dentro de la Mac. La
 estación no manda nada: la Mac pasa a leer.
@@ -38,6 +40,7 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import eventos  # noqa: E402
+import tokens  # noqa: E402
 
 PUERTO = 9188
 CADA_LISTA = 2          # s: estado de todos los chats en una llamada
@@ -48,6 +51,8 @@ ESPERA_RELECTURA = 15   # s entre lecturas de un chat quieto cuya pantalla cambi
 GUARDADOS = Path.home() / "Library" / "Application Support" / "uondr-eventos" / "bloques.json"
 CASAS = Path(__file__).resolve().parents[3] / "privado" / "casas.json"   # privado: nunca va al repo
 CADA_CASAS = 300        # s: inicio y días trabajados de cada casa
+CADA_TOKENS = 300       # s: tokens de Claude Code usados en esta Mac (eventos/tokens.py)
+MAC = "Mac coordinadora"
 GRACIA = 30             # s sin poder leer Orca antes de marcar la lectura como caída
 LECTURAS_A_LA_VEZ = 3
 ESTACION = "Estación Revit"   # rol; el tablero instalado lo cambia por el nombre del .env
@@ -263,6 +268,21 @@ def bucle_casas(repo, zona):
         time.sleep(CADA_CASAS)
 
 
+def bucle_tokens(zona):
+    global _tokens
+    contador = tokens.Contador(zona)
+    while True:
+        try:
+            contador.leer()
+            lineas = contador.lineas(f'estacion="{MAC}",')
+            with _candado:
+                _tokens = lineas
+        except Exception as ex:  # noqa: BLE001
+            registrar(f"error tokens {ex}")
+        publicar(zona)
+        time.sleep(CADA_TOKENS)
+
+
 # ---------- texto para Prometheus ----------
 
 def publicar(zona):
@@ -311,6 +331,7 @@ def publicar(zona):
         lineas += [f"uondr_eventos_lectura_ok {1 if ok else 0}",
                    f"uondr_eventos_lectura_hora {_estado['lista_ok']:.0f}",
                    f"uondr_eventos_lectura_segundos {_estado['lista_seg']:.1f}"]
+        lineas += _tokens
         _texto = "\n".join(lineas) + "\n"
 
 
@@ -340,5 +361,6 @@ if __name__ == "__main__":
     threading.Thread(target=bucle_chats, args=(estacion, zona), daemon=True).start()
     threading.Thread(target=bucle_bitacoras, args=(repo, zona), daemon=True).start()
     threading.Thread(target=bucle_casas, args=(repo, zona), daemon=True).start()
+    threading.Thread(target=bucle_tokens, args=(zona,), daemon=True).start()
     registrar(f"exportador de eventos en http://127.0.0.1:{PUERTO}/metrics · chats cada {CADA_LISTA} s")
     ThreadingHTTPServer(("127.0.0.1", PUERTO), Metricas).serve_forever()
