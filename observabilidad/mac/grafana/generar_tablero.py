@@ -30,6 +30,9 @@ COLOR_PROGRAMA = {
     "claude": "#c98500",
     "rvt-mcp": "#d55181",
 }
+# La Mac coordinadora solo aparece en 10 · TOKENS: gris neutro, sin competir con las estaciones
+COLOR_MAQUINA = {**COLOR_ESTACION, "Mac coordinadora": "#8f949b"}
+ORDEN_MAQUINAS = ["Estación Revit", "Estación 3ds Max", "Mac coordinadora"]
 # Colores de estado: reservados para umbrales.
 BUENO, AVISO, CRITICO = "#0ca30c", "#fab219", "#d03b3b"
 
@@ -72,6 +75,13 @@ Q = {
     "casas_inicio": 'max by (nombre) (uondr_casa_inicio_hora) * 1000',
     "casas_desde": 'max by (nombre) (uondr_casa_dias_desde_inicio)',
     "casas_dias": 'max by (nombre) (uondr_casa_dias_trabajados)',
+    # 10 · TOKENS: estaciones por windows_exporter (tokens.ps1), Mac por el exportador de eventos
+    "tokens_hoy": 'sum by (estacion) (uondr_tokens_periodo{tipo="nuevos",periodo="hoy"}) / 1e6',
+    "tokens_esta_semana": 'sum by (estacion) (uondr_tokens_periodo{tipo="nuevos",periodo="semana"}) / 1e6',
+    "tokens_este_mes": 'sum by (estacion) (uondr_tokens_periodo{tipo="nuevos",periodo="mes"}) / 1e6',
+    "tokens_dia": 'sum by (estacion, dia) (uondr_tokens_dia{tipo="nuevos"}) / 1e6',
+    "tokens_semana": 'sum by (estacion, semana) (uondr_tokens_semana{tipo="nuevos"}) / 1e6',
+    "tokens_mes": 'sum by (estacion, mes) (uondr_tokens_mes{tipo="nuevos"} > 0) / 1e6',
     "red_tx": 'sum by (estacion) (rate(windows_net_bytes_sent_total{%s}[$__rate_interval]))' % EST,
 }
 
@@ -345,6 +355,50 @@ def tabla_casas(x, y, w):
     }
 
 
+def por_maquina(titulo, expr, x, y, w, descripcion=""):
+    """Un número por máquina, en orden fijo: Estación Revit, Estación 3ds Max, Mac."""
+    objetivos = [target(f'({expr}) and on (estacion) label_replace(vector(1), "estacion", "{m}", "", "")',
+                        "{{estacion}}", ref=chr(65 + i), instant=True)
+                 for i, m in enumerate(ORDEN_MAQUINAS)]
+    return {
+        "type": "stat", "id": nid(), "title": titulo, "description": descripcion, "datasource": DS,
+        "gridPos": {"h": 4, "w": w, "x": x, "y": y},
+        "targets": objetivos,
+        "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
+                    "colorMode": "none", "graphMode": "none", "justifyMode": "center",
+                    "textMode": "value_and_name", "orientation": "vertical", "wideLayout": True,
+                    "text": {"titleSize": 13, "valueSize": 26}},
+        "fieldConfig": {"defaults": {"unit": "suffix: M", "decimals": 1, "color": {"mode": "fixed", "fixedColor": "text"},
+                                     "noValue": "—"},
+                        "overrides": []},
+    }
+
+
+def barras(titulo, expr, campo, x, y, w, h=9, apilar=False, descripcion=""):
+    """Barras por día, semana o mes; un color por máquina."""
+    return {
+        "type": "barchart", "id": nid(), "title": titulo, "description": descripcion, "datasource": DS,
+        "gridPos": {"h": h, "w": w, "x": x, "y": y},
+        "targets": [dict(target(expr, "", instant=True), format="table")],
+        "transformations": [
+            {"id": "groupingToMatrix", "options": {"columnField": "estacion", "rowField": campo,
+                                                    "valueField": "Value", "emptyValue": "zero"}},
+            {"id": "organize", "options": {"renameByName": {f"{campo}\\estacion": campo},
+                                           "indexByName": {f"{campo}\\estacion": 0,
+                                                           **{m: i + 1 for i, m in enumerate(ORDEN_MAQUINAS)}}}},
+            {"id": "sortBy", "options": {"sort": [{"field": campo}]}}],
+        "options": {"xField": campo, "orientation": "vertical", "stacking": "normal" if apilar else "none",
+                    "barWidth": 0.8, "groupWidth": 0.75, "barRadius": 0.1, "showValue": "never",
+                    "xTickLabelRotation": 0 if campo == "mes" else -45, "xTickLabelSpacing": 0,
+                    "legend": {"displayMode": "list", "placement": "bottom", "showLegend": True},
+                    "tooltip": {"mode": "multi", "sort": "desc"}},
+        "fieldConfig": {"defaults": {"unit": "suffix: M", "decimals": 1, "color": {"mode": "palette-classic-by-name"},
+                                     "custom": {"lineWidth": 0, "fillOpacity": 85, "axisSoftMin": 0,
+                                                "gradientMode": "none"}},
+                        "overrides": colores(COLOR_MAQUINA)},
+    }
+
+
 def construir():
     panels = []
     y = 0
@@ -381,7 +435,7 @@ def construir():
               sobreescribir=colores(COLOR_ESTACION)),
         serie("RAM usada", [target(Q["ram_usada"], "{{estacion}}")], 12, y, 12, unidad="bytes",
               sobreescribir=colores(COLOR_ESTACION),
-              descripcion="La RAM instalada de cada estación está en 10 · FICHA TÉCNICA"),
+              descripcion="La RAM instalada de cada estación está en 11 · FICHA TÉCNICA"),
     ]
     y += 9
 
@@ -473,7 +527,28 @@ def construir():
     panels.append(fila("09 · CASAS · Estación Revit · Inicio y días de trabajo", y)); y += 1
     panels.append(tabla_casas(0, y, 24)); y += 7
 
-    panels.append(fila("10 · FICHA TÉCNICA · Hardware de cada estación", y)); y += 1
+    panels.append(fila("10 · TOKENS · Consumo de Claude Code por máquina", y)); y += 1
+    nota = ("En millones (M). Tokens nuevos: entrada + salida + escritura de caché, de todos los chats de la máquina, subagentes "
+            "incluidos. No incluye la caché releída, que es mucho volumen y cuesta una décima parte")
+    panels += [
+        por_maquina("Hoy", Q["tokens_hoy"], 0, y, 8, descripcion=nota),
+        por_maquina("Esta semana", Q["tokens_esta_semana"], 8, y, 8, descripcion=nota + ". La semana empieza el lunes"),
+        por_maquina("Este mes", Q["tokens_este_mes"], 16, y, 8, descripcion=nota),
+    ]
+    y += 4
+    panels.append(barras("Tokens nuevos por día · últimos 35 días", Q["tokens_dia"], "dia", 0, y, 24, apilar=True,
+                         descripcion=nota + ". Barras apiladas: la altura total es lo de las tres máquinas juntas"))
+    y += 9
+    panels += [
+        barras("Por semana · últimas 10", Q["tokens_semana"], "semana", 0, y, 12,
+               descripcion=nota + ". Cada semana lleva la fecha de su lunes"),
+        barras("Por mes", Q["tokens_mes"], "mes", 12, y, 12,
+               descripcion=nota + ". Claude Code borra sus registros a los 30 días; los totales por día se guardan "
+                                  "aparte en cada máquina y no se pierden"),
+    ]
+    y += 9
+
+    panels.append(fila("11 · FICHA TÉCNICA · Hardware de cada estación", y)); y += 1
     panels += [
         stat("RAM instalada", Q["ram_total"], 0, y, 8, h=7, unidad="bytes", decimales=0,
              descripcion="En vivo, la que reporta Windows. 64 GB se ven como unos 61 GiB"),
@@ -537,7 +612,7 @@ def con_nombres(tablero, nombres):
         return texto
 
     for p in tablero["panels"]:
-        if p["type"] in ("timeseries", "stat", "bargauge"):
+        if p["type"] in ("timeseries", "stat", "bargauge", "barchart"):
             p["transformations"] = p.get("transformations", []) + renombrar
         if p["type"] in ("text", "row"):
             p["title"] = mostrar(p["title"])

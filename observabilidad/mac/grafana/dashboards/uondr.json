@@ -779,7 +779,7 @@
       "type": "timeseries",
       "id": 11,
       "title": "RAM usada",
-      "description": "La RAM instalada de cada estación está en 10 · FICHA TÉCNICA",
+      "description": "La RAM instalada de cada estación está en 11 · FICHA TÉCNICA",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus-uondr"
@@ -3036,7 +3036,7 @@
     {
       "type": "row",
       "id": 38,
-      "title": "10 · FICHA TÉCNICA · Hardware de cada estación",
+      "title": "10 · TOKENS · Consumo de Claude Code por máquina",
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -3049,6 +3049,706 @@
     {
       "type": "stat",
       "id": 39,
+      "title": "Hoy",
+      "description": "En millones (M). Tokens nuevos: entrada + salida + escritura de caché, de todos los chats de la máquina, subagentes incluidos. No incluye la caché releída, que es mucho volumen y cuesta una décima parte",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-uondr"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 0,
+        "y": 100
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-uondr"
+          },
+          "expr": "(sum by (estacion) (uondr_tokens_periodo{tipo=\"nuevos\",periodo=\"hoy\"}) / 1e6) and on (estacion) label_replace(vector(1), \"estacion\", \"Estación Revit\", \"\", \"\")",
+          "legendFormat": "{{estacion}}",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-uondr"
+          },
+          "expr": "(sum by (estacion) (uondr_tokens_periodo{tipo=\"nuevos\",periodo=\"hoy\"}) / 1e6) and on (estacion) label_replace(vector(1), \"estacion\", \"Estación 3ds Max\", \"\", \"\")",
+          "legendFormat": "{{estacion}}",
+          "refId": "B",
+          "range": false,
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-uondr"
+          },
+          "expr": "(sum by (estacion) (uondr_tokens_periodo{tipo=\"nuevos\",periodo=\"hoy\"}) / 1e6) and on (estacion) label_replace(vector(1), \"estacion\", \"Mac coordinadora\", \"\", \"\")",
+          "legendFormat": "{{estacion}}",
+          "refId": "C",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "orientation": "vertical",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 13,
+          "valueSize": 26
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: M",
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "—"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "id": 40,
+      "title": "Esta semana",
+      "description": "En millones (M). Tokens nuevos: entrada + salida + escritura de caché, de todos los chats de la máquina, subagentes incluidos. No incluye la caché releída, que es mucho volumen y cuesta una décima parte. La semana empieza el lunes",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-uondr"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 8,
+        "y": 100
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-uondr"
+          },
+          "expr": "(sum by (estacion) (uondr_tokens_periodo{tipo=\"nuevos\",periodo=\"semana\"}) / 1e6) and on (estacion) label_replace(vector(1), \"estacion\", \"Estación Revit\", \"\", \"\")",
+          "legendFormat": "{{estacion}}",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-uondr"
+          },
+          "expr": "(sum by (estacion) (uondr_tokens_periodo{tipo=\"nuevos\",periodo=\"semana\"}) / 1e6) and on (estacion) label_replace(vector(1), \"estacion\", \"Estación 3ds Max\", \"\", \"\")",
+          "legendFormat": "{{estacion}}",
+          "refId": "B",
+          "range": false,
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-uondr"
+          },
+          "expr": "(sum by (estacion) (uondr_tokens_periodo{tipo=\"nuevos\",periodo=\"semana\"}) / 1e6) and on (estacion) label_replace(vector(1), \"estacion\", \"Mac coordinadora\", \"\", \"\")",
+          "legendFormat": "{{estacion}}",
+          "refId": "C",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "orientation": "vertical",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 13,
+          "valueSize": 26
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: M",
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "—"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "id": 41,
+      "title": "Este mes",
+      "description": "En millones (M). Tokens nuevos: entrada + salida + escritura de caché, de todos los chats de la máquina, subagentes incluidos. No incluye la caché releída, que es mucho volumen y cuesta una décima parte",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-uondr"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 8,
+        "x": 16,
+        "y": 100
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-uondr"
+          },
+          "expr": "(sum by (estacion) (uondr_tokens_periodo{tipo=\"nuevos\",periodo=\"mes\"}) / 1e6) and on (estacion) label_replace(vector(1), \"estacion\", \"Estación Revit\", \"\", \"\")",
+          "legendFormat": "{{estacion}}",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-uondr"
+          },
+          "expr": "(sum by (estacion) (uondr_tokens_periodo{tipo=\"nuevos\",periodo=\"mes\"}) / 1e6) and on (estacion) label_replace(vector(1), \"estacion\", \"Estación 3ds Max\", \"\", \"\")",
+          "legendFormat": "{{estacion}}",
+          "refId": "B",
+          "range": false,
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-uondr"
+          },
+          "expr": "(sum by (estacion) (uondr_tokens_periodo{tipo=\"nuevos\",periodo=\"mes\"}) / 1e6) and on (estacion) label_replace(vector(1), \"estacion\", \"Mac coordinadora\", \"\", \"\")",
+          "legendFormat": "{{estacion}}",
+          "refId": "C",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "orientation": "vertical",
+        "wideLayout": true,
+        "text": {
+          "titleSize": 13,
+          "valueSize": 26
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: M",
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "—"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "barchart",
+      "id": 42,
+      "title": "Tokens nuevos por día · últimos 35 días",
+      "description": "En millones (M). Tokens nuevos: entrada + salida + escritura de caché, de todos los chats de la máquina, subagentes incluidos. No incluye la caché releída, que es mucho volumen y cuesta una décima parte. Barras apiladas: la altura total es lo de las tres máquinas juntas",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-uondr"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 104
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-uondr"
+          },
+          "expr": "sum by (estacion, dia) (uondr_tokens_dia{tipo=\"nuevos\"}) / 1e6",
+          "legendFormat": "",
+          "refId": "A",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "estacion",
+            "rowField": "dia",
+            "valueField": "Value",
+            "emptyValue": "zero"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "dia\\estacion": "dia"
+            },
+            "indexByName": {
+              "dia\\estacion": 0,
+              "Estación Revit": 1,
+              "Estación 3ds Max": 2,
+              "Mac coordinadora": 3
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "dia"
+              }
+            ]
+          }
+        }
+      ],
+      "options": {
+        "xField": "dia",
+        "orientation": "vertical",
+        "stacking": "normal",
+        "barWidth": 0.8,
+        "groupWidth": 0.75,
+        "barRadius": 0.1,
+        "showValue": "never",
+        "xTickLabelRotation": -45,
+        "xTickLabelSpacing": 0,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: M",
+          "decimals": 1,
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "custom": {
+            "lineWidth": 0,
+            "fillOpacity": 85,
+            "axisSoftMin": 0,
+            "gradientMode": "none"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Estación Revit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#3987e5"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Estación 3ds Max"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#d95926"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mac coordinadora"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8f949b"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "barchart",
+      "id": 43,
+      "title": "Por semana · últimas 10",
+      "description": "En millones (M). Tokens nuevos: entrada + salida + escritura de caché, de todos los chats de la máquina, subagentes incluidos. No incluye la caché releída, que es mucho volumen y cuesta una décima parte. Cada semana lleva la fecha de su lunes",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-uondr"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 113
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-uondr"
+          },
+          "expr": "sum by (estacion, semana) (uondr_tokens_semana{tipo=\"nuevos\"}) / 1e6",
+          "legendFormat": "",
+          "refId": "A",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "estacion",
+            "rowField": "semana",
+            "valueField": "Value",
+            "emptyValue": "zero"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "semana\\estacion": "semana"
+            },
+            "indexByName": {
+              "semana\\estacion": 0,
+              "Estación Revit": 1,
+              "Estación 3ds Max": 2,
+              "Mac coordinadora": 3
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "semana"
+              }
+            ]
+          }
+        }
+      ],
+      "options": {
+        "xField": "semana",
+        "orientation": "vertical",
+        "stacking": "none",
+        "barWidth": 0.8,
+        "groupWidth": 0.75,
+        "barRadius": 0.1,
+        "showValue": "never",
+        "xTickLabelRotation": -45,
+        "xTickLabelSpacing": 0,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: M",
+          "decimals": 1,
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "custom": {
+            "lineWidth": 0,
+            "fillOpacity": 85,
+            "axisSoftMin": 0,
+            "gradientMode": "none"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Estación Revit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#3987e5"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Estación 3ds Max"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#d95926"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mac coordinadora"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8f949b"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "barchart",
+      "id": 44,
+      "title": "Por mes",
+      "description": "En millones (M). Tokens nuevos: entrada + salida + escritura de caché, de todos los chats de la máquina, subagentes incluidos. No incluye la caché releída, que es mucho volumen y cuesta una décima parte. Claude Code borra sus registros a los 30 días; los totales por día se guardan aparte en cada máquina y no se pierden",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus-uondr"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 113
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus-uondr"
+          },
+          "expr": "sum by (estacion, mes) (uondr_tokens_mes{tipo=\"nuevos\"} > 0) / 1e6",
+          "legendFormat": "",
+          "refId": "A",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "estacion",
+            "rowField": "mes",
+            "valueField": "Value",
+            "emptyValue": "zero"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "mes\\estacion": "mes"
+            },
+            "indexByName": {
+              "mes\\estacion": 0,
+              "Estación Revit": 1,
+              "Estación 3ds Max": 2,
+              "Mac coordinadora": 3
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "mes"
+              }
+            ]
+          }
+        }
+      ],
+      "options": {
+        "xField": "mes",
+        "orientation": "vertical",
+        "stacking": "none",
+        "barWidth": 0.8,
+        "groupWidth": 0.75,
+        "barRadius": 0.1,
+        "showValue": "never",
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: M",
+          "decimals": 1,
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "custom": {
+            "lineWidth": 0,
+            "fillOpacity": 85,
+            "axisSoftMin": 0,
+            "gradientMode": "none"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Estación Revit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#3987e5"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Estación 3ds Max"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#d95926"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mac coordinadora"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8f949b"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "row",
+      "id": 45,
+      "title": "11 · FICHA TÉCNICA · Hardware de cada estación",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 122
+      },
+      "panels": []
+    },
+    {
+      "type": "stat",
+      "id": 46,
       "title": "RAM instalada",
       "description": "En vivo, la que reporta Windows. 64 GB se ven como unos 61 GiB",
       "datasource": {
@@ -3059,7 +3759,7 @@
         "h": 7,
         "w": 8,
         "x": 0,
-        "y": 100
+        "y": 123
       },
       "targets": [
         {
@@ -3127,7 +3827,7 @@
     },
     {
       "type": "table",
-      "id": 40,
+      "id": 47,
       "title": "Módulos de RAM · en vivo",
       "datasource": {
         "type": "prometheus",
@@ -3138,7 +3838,7 @@
         "h": 7,
         "w": 16,
         "x": 8,
-        "y": 100
+        "y": 123
       },
       "targets": [
         {
@@ -3228,13 +3928,13 @@
     },
     {
       "type": "text",
-      "id": 41,
+      "id": 48,
       "title": "Estación Revit",
       "gridPos": {
         "h": 14,
         "w": 12,
         "x": 0,
-        "y": 107
+        "y": 130
       },
       "options": {
         "mode": "markdown",
@@ -3243,13 +3943,13 @@
     },
     {
       "type": "text",
-      "id": 42,
+      "id": 49,
       "title": "Estación 3ds Max",
       "gridPos": {
         "h": 14,
         "w": 12,
         "x": 12,
-        "y": 107
+        "y": 130
       },
       "options": {
         "mode": "markdown",

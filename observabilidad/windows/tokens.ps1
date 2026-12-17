@@ -170,6 +170,12 @@ function Publicar {
       for ($k = 0; $k -lt 3; $k++) { $l.Add("uondr_tokens_$($g[0]){tipo=`"$($Tipos[$k])`",$($g[0])=`"$llave`"} $($g[1][$llave][$k])") }
     }
   }
+  $actual = [ordered]@{ hoy = $dia[$hoy.ToString("yyyy-MM-dd")]; semana = $semana[$lunes.ToString("yyyy-MM-dd")]; mes = $mes[$hoy.ToString("yyyy-MM")] }
+  $l.Add("# HELP uondr_tokens_periodo Tokens de Claude Code de hoy, de la semana y del mes en curso.")
+  $l.Add("# TYPE uondr_tokens_periodo gauge")
+  foreach ($p in $actual.Keys) {
+    for ($k = 0; $k -lt 3; $k++) { $l.Add("uondr_tokens_periodo{tipo=`"$($Tipos[$k])`",periodo=`"$p`"} $($actual[$p][$k])") }
+  }
   $l.Add("# HELP uondr_tokens_lectura_hora Hora (unix) de la ultima lectura de los registros.")
   $l.Add("# TYPE uondr_tokens_lectura_hora gauge")
   $l.Add("uondr_tokens_lectura_hora $([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())")

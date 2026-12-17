@@ -147,6 +147,12 @@ def metricas(diarios, hoy, base=""):
     salida += ["# HELP uondr_tokens_mes Tokens de Claude Code por mes.", "# TYPE uondr_tokens_mes gauge"]
     salida += [f'uondr_tokens_mes{{{base}tipo="{t}",mes="{m}"}} {v[t]}'
                for m, v in sorted(meses.items()) if m >= lim_mes for t in TIPOS]
+    actual = {"hoy": diarios.get(hoy.isoformat(), {}), "semana": semanas.get(lunes.isoformat(), {}),
+              "mes": meses.get(hoy.isoformat()[:7], {})}
+    salida += ["# HELP uondr_tokens_periodo Tokens de Claude Code de hoy, de la semana y del mes en curso.",
+               "# TYPE uondr_tokens_periodo gauge"]
+    salida += [f'uondr_tokens_periodo{{{base}tipo="{t}",periodo="{p}"}} {v.get(t, 0)}'
+               for p, v in actual.items() for t in TIPOS]
     return salida
 
 
