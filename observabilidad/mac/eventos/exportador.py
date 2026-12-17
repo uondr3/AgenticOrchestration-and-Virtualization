@@ -65,6 +65,7 @@ _turnos = threading.Semaphore(LECTURAS_A_LA_VEZ)
 _chats = {}          # handle -> estado del chat
 _bitacoras = []      # filas de eventos.bitacoras()
 _casas = []          # {clave, nombre, inicio (unix), dias}
+_tokens = []         # líneas de uondr_tokens_* de la Mac (eventos/tokens.py)
 _estado = {"lista_ok": 0.0, "lista_seg": 0.0, "bitacoras_ok": True, "sha": None}
 _texto = "# sin lectura todavía\n"
 

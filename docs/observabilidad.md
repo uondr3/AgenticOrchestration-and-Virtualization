@@ -325,6 +325,9 @@ Sección **10 · TOKENS**: cuántos tokens de Claude Code usa cada máquina, par
 | Qué se cuenta | Detalle |
 |---|---|
 | Tokens nuevos | Entrada + salida + escritura de caché. Es la cifra principal del tablero, en millones (M) |
+| Total de la cuenta | Las tres máquinas comparten una cuenta con límite semanal. Cada periodo tiene un número grande con la suma de las tres y, al lado, el desglose por máquina |
+| Últimos 7 días | Hoy y los 6 días anteriores. Es la medida más cercana al límite semanal, que no necesariamente empieza el lunes. Los tokens no dan el % del límite: el modelo y la caché también pesan |
+| Por modelo | Familia del modelo: Opus, Fable, Sonnet o Haiku, en los últimos 7 días y en el mes. Opus gasta más límite por token |
 | Caché releída | Se guarda aparte (`tipo="cache_leida"`) y no entra en las barras: es mucho volumen y cuesta una décima parte |
 | Subagentes | Cuentan. Sus registros están en `<sesión>/subagents/` y se leen junto con los del chat principal. En la Mac, del 1 al 15-dic los subagentes sumaron 44.9 M y los chats principales 28.9 M |
 | Chats de cada casa | Cuentan dentro del total de su estación. Todavía no se separan por casa |
@@ -336,7 +339,9 @@ Sección **10 · TOKENS**: cuántos tokens de Claude Code usa cada máquina, par
 | Estaciones | `observabilidad/windows/tokens.ps1`, tarea programada `UONDR tokens` de la cuenta del arquitecto, sin ventana y con prioridad mínima. Lee solo lo nuevo de cada archivo cada 5 min | Escribe `C:\ProgramData\UONDR-obs\textfile\uondr_tokens.prom` y windows_exporter lo publica con su colector `textfile` |
 
 - Claude Code borra sus registros a los 30 días. Por eso cada máquina guarda sus totales por día, que nunca bajan: en la Mac en `~/Library/Application Support/uondr-eventos/tokens-diarios.json` y en cada estación en `%LOCALAPPDATA%\UONDR-obs\tokens-diarios.json`.
-- Métricas: `uondr_tokens_dia{dia}` (35 días), `uondr_tokens_semana{semana}` (10 semanas, con la fecha de su lunes), `uondr_tokens_mes{mes}` (12 meses) y `uondr_tokens_periodo{periodo="hoy|semana|mes"}`, todas con `tipo` (`nuevos`, `salida`, `cache_leida`).
+- Métricas: `uondr_tokens_dia{dia}` (35 días), `uondr_tokens_semana{semana}` (10 semanas, con la fecha de su lunes), `uondr_tokens_mes{mes}` (12 meses), `uondr_tokens_periodo{periodo="hoy|7d|semana|mes"}` y `uondr_tokens_modelo{modelo, periodo="7d|semana|mes"}`, todas con `tipo` (`nuevos`, `salida`, `cache_leida`).
+- Color de los modelos: morado Opus, rosa Fable, verde azulado Sonnet y ámbar Haiku. Son tonos que no usan las máquinas ni los umbrales.
+- Para actualizar `tokens.ps1` en una estación se vuelve a correr `instalar-tokens.ps1`, que detiene la tarea y la arranca con el script nuevo. Desde el 17-dic la cuenta del arquitecto puede reemplazar el script sin administrador y cerrar su proceso; la tarea lo vuelve a abrir en menos de 5 min. No gana permisos, porque la tarea corre con esa misma cuenta.
 - Color: azul la estación Revit, naranja la estación 3ds Max y gris neutro la Mac.
 - Instalación en una estación, una vez y con la ventana de administrador aceptada por el arquitecto: `instalar-tokens.ps1 -Cuenta <cuenta>`. Le suma el colector `textfile` a windows_exporter, da permiso de escritura a esa cuenta en la carpeta `textfile` y crea la tarea. Deja registro en `C:\ProgramData\UONDR-obs\tokens.log`. `instalar-exporter.ps1` ya incluye el colector para instalaciones nuevas.
 - Activado el 17-dic en las dos estaciones. El arquitecto de la estación Revit también ve esta sección en su liga de solo lectura, por decisión del coordinador.
