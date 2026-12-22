@@ -45,6 +45,7 @@
 | 2026-12-22 | Blender 5.2 LTS en la estación 3ds Max, aparte de la cadena de horneado | Para hacer modelos 3D en GLB para una página web con Three.js. No se usa durante un horneado: comparten procesador y RAM |
 | 2026-12-22 | Los modelos web viajan por `web-3d`, dentro de la carpeta compartida de la estación 3ds Max, sin visto bueno de la arquitecta si no llevan material de sus proyectos | Son trabajo del coordinador y no se mezclan con las entregas del recorrido |
 | 2026-12-22 | MCP de Blender 2.7.0 fijo y solo en `C:\UONDR-web3d`, con modo seguro y sin telemetría. No se usa su instalador automático | El automático cambia la configuración de todos los programas de IA de la PC y baja siempre la última versión. Este MCP necesita Blender abierto con ventana |
+| 2026-12-22 | Los modelos web se modelan en la Mac coordinadora. La estación 3ds Max queda para el horneado final y para generar modelos con IA, fuera del horario de la arquitecta | El MCP pide Blender abierto con ventana durante horas. La estación hornea de 2.5 a 3.4 veces más rápido, pero su tarjeta está ocupada a la mitad mientras la arquitecta trabaja |
 
 ## Fases
 

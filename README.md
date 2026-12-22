@@ -101,6 +101,7 @@ Detalle en [tracking/hitos.md](tracking/hitos.md) y [tracking/ejecuciones.md](tr
 | [`docs/agentes/`](docs/agentes) | Instrucciones para los agentes: reglas de la estación Revit y de la estación 3ds Max, y canales del recorrido 3D |
 | [`observabilidad/`](observabilidad) | Scripts y configuración de Prometheus, Grafana, windows_exporter, eventos de agentes y avisos por Discord |
 | [`herramientas/windows/`](herramientas/windows) | Scripts que se corren en las estaciones: Orca, rvt-mcp, plugins glTF, Blender y su MCP, y carpeta de entregas |
+| [`herramientas/blender/`](herramientas/blender) | Scripts de Blender que corren igual en la Mac y en las estaciones: medición de Cycles |
 | [`tracking/`](tracking) | Hitos y bitácora de ejecuciones |
 
 > [!NOTE]
