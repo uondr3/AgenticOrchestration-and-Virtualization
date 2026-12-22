@@ -43,6 +43,7 @@
 | 2026-12-10 | El plan de Tailscale se queda como está. El cambio de cuenta de GitHub espera el aviso de la empresa, y el segundo recorrido 3D espera a los arquitectos | Decisión del coordinador |
 | 2026-12-11 | Entregas de la estación Revit por su carpeta compartida, montada en la Mac como la de la estación 3ds Max. Taildrop ya no se usa | Usa la cuenta del arquitecto, que ya tiene contraseña: así queda una sola cuenta en su PC. El acceso es solo para esa cuenta, con cifrado y solo por Tailscale |
 | 2026-12-22 | Blender 5.2 LTS en la estación 3ds Max, aparte de la cadena de horneado | Para hacer modelos 3D en GLB para una página web con Three.js. No se usa durante un horneado: comparten procesador y RAM |
+| 2026-12-22 | Los modelos web viajan por `web-3d`, dentro de la carpeta compartida de la estación 3ds Max, sin visto bueno de la arquitecta si no llevan material de sus proyectos | Son trabajo del coordinador y no se mezclan con las entregas del recorrido |
 
 ## Fases
 

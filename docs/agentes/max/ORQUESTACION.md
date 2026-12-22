@@ -21,8 +21,11 @@ Carpeta compartida: `C:\UONDR-entregas`.
 |---|---|---|
 | `para-mac\` | Estación → Mac | Tus entregas: `<casa>_vNN.zip` con su `.md` |
 | `para-estacion\` | Mac → estación | Instrucciones y paquetes para ti |
+| `para-mac\web-3d\<modelo>\` y `para-estacion\web-3d\<modelo>\` | Las dos | Modelos 3D para la página web, hechos en Blender. Se trabaja en `C:\UONDR-web3d\<modelo>\` |
 
 - Cada archivo que dejas en `para-mac\` lleva su huella en la respuesta: `Get-FileHash -Algorithm SHA256`, junto con el nombre y el tamaño.
+- Lo de `para-mac\web-3d\` no necesita el visto bueno de la arquitecta (decisión del coordinador, 2026-12-22), siempre que no lleve material de sus proyectos. Si lo lleva, se le pide como siempre.
+- Los modelos web llevan versión: `<modelo>_v01.glb`, `_v02.glb`. No se sobrescriben.
 - Lo que recibes en `para-estacion\` se compara con la huella del mensaje antes de usarlo.
 - Las entregas reales se quedan en la carpeta hasta que la Mac diga otra cosa. Los archivos de prueba se borran al terminar.
 
