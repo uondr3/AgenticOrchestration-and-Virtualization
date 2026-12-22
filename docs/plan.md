@@ -42,6 +42,7 @@
 | 2026-12-10 | Los eventos de agentes se quedan solo en la estación Revit. La arquitecta de la estación 3ds Max también puede abrir el tablero, sin regla en Tailscale | Decisión del coordinador: no es prioridad ahora |
 | 2026-12-10 | El plan de Tailscale se queda como está. El cambio de cuenta de GitHub espera el aviso de la empresa, y el segundo recorrido 3D espera a los arquitectos | Decisión del coordinador |
 | 2026-12-11 | Entregas de la estación Revit por su carpeta compartida, montada en la Mac como la de la estación 3ds Max. Taildrop ya no se usa | Usa la cuenta del arquitecto, que ya tiene contraseña: así queda una sola cuenta en su PC. El acceso es solo para esa cuenta, con cifrado y solo por Tailscale |
+| 2026-12-22 | Blender 5.2 LTS en la estación 3ds Max, aparte de la cadena de horneado | Para hacer modelos 3D en GLB para una página web con Three.js. No se usa durante un horneado: comparten procesador y RAM |
 
 ## Fases
 
