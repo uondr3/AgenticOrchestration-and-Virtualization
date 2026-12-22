@@ -51,6 +51,16 @@ La Mac mide la estación con Grafana: procesador, RAM, temperatura y procesos `3
 | Conexión | Por TCP. El aviso de que falta el puente nativo es normal en 3ds Max 2021 |
 | Actualizar o cambiar de versión | Solo lo hace la Mac coordinadora, con respaldo y el visto bueno de la arquitecta |
 
+### MCP de Blender
+
+| Punto | Regla |
+|---|---|
+| Dónde vive | Solo en `C:\UONDR-web3d`, para modelos de la página web. No se agrega a otros proyectos |
+| Abrir y cerrar | `C:\UONDR-web3d\.mcp-blender\instalar-mcp-blender.ps1 -Fase Abrir` y `-Fase Cerrar`. Cerrar no guarda: primero se guarda el `.blend` |
+| Cuándo no se usa | Con un `3dsmaxbatch` corriendo |
+| Modo seguro | Siempre activo. No admite `import os` ni abrir archivos directo; guardar y exportar con `bpy.ops` sí funciona |
+| Versión | 2.7.0. Solo la cambia la Mac coordinadora |
+
 ## 6. Reglas anteriores
 
 Las reglas viejas como "la arquitecta envía las entregas" o "no hablar directo con desarrollo" se refieren a WhatsApp. Para el canal de Orca con la Mac coordinadora, estas reglas las reemplazan: respondes los mensajes y dejas las entregas en `para-mac\`. Todo lo demás de tus reglas sigue igual.

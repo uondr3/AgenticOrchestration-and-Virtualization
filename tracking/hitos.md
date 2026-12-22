@@ -42,3 +42,4 @@
 | 2026-12-11 | Las dos estaciones entregan por carpeta compartida a la Mac. La de la estación Revit reemplaza a Taildrop | ✅ |
 | 2026-12-14 | Tablero: inicio y días de trabajo de cada casa del método nuevo (09 · CASAS) | ✅ |
 | 2026-12-17 | Tablero: consumo de tokens de Claude Code por máquina (10 · TOKENS), con la Mac y las dos estaciones | ✅ |
+| 2026-12-22 | Primer modelo 3D hecho por un agente en Blender por MCP, recibido en la Mac y abierto en Three.js | ✅ |
